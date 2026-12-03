@@ -70,7 +70,18 @@ details summary{font-weight:700;color:var(--ink);cursor:pointer}
 .lt{width:100%;border-collapse:collapse;font-size:13px}
 .lt td{padding:3px 4px;border-bottom:1px solid var(--grid);vertical-align:top}
 .lt td:nth-child(2){font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* 東京駅八重洲口の列（管理者だけ・試し 2026-12-02） */
+/* 東京駅八重洲口のカメラ（2026-12-03 本人指定・全員） */
+.ycam figure{margin:8px 0 0}
+.ycam img{width:100%;display:block;border-radius:8px;border:1px solid var(--line);background:var(--grid);cursor:zoom-in}
+.ycam figcaption{font-size:12px;color:var(--muted);margin-top:2px}
+#ycZoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px);overflow:auto}
+#ycZoom[hidden]{display:none}
+#ycZoom img{max-width:100%;max-height:100%;object-fit:contain}
+#ycZoom button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;font-size:16px;font-weight:800;border-radius:10px;padding:8px 14px;border:1px solid #fff;background:rgba(0,0,0,.6);color:#fff}
+/* 東京駅八重洲口の列（2026-12-02。2026-12-03 から全員） */
+.yq td.one{outline:2px dashed var(--muted);outline-offset:-2px}
+.yq td.one.now{outline:3px solid var(--red)}
+.yqleg1{display:inline-block;width:13px;height:13px;border-radius:3px;outline:2px dashed var(--muted);outline-offset:-2px;vertical-align:-2px;margin-right:3px}
 .yq{overflow-x:auto;margin-top:8px}
 .yq table{border-collapse:separate;border-spacing:2px;font-size:11px}
 .yq th{color:var(--muted);font-weight:700;padding:1px}
@@ -86,7 +97,13 @@ details summary{font-weight:700;color:var(--ink);cursor:pointer}
 </head>
 <body>
 <main>
-  <details class="card" id="yqCard" hidden><summary>🚕 東京駅八重洲口 乗り場の列（管理者だけ・試し）</summary>
+  <details class="card ycam" id="ycCard"><summary>📷 東京駅八重洲口のカメラ</summary>
+    <div class="seg" role="group" aria-label="カメラ" id="ycSel" style="margin-top:8px"></div>
+    <div id="ycImgs"></div>
+    <div id="ycNote" style="font-size:12px;margin-top:4px"></div>
+    <div style="font-size:12px">写真：東京タクシーセンター「東京駅八重洲口前タクシー乗り場」（約15秒ごとに新しくなります。開いている間は自動で替わります）。<a href="https://svc01.p-counter.jp/doc-server-taxi/tokyo_taxi/yaesu_wait_info.html" target="_blank" rel="noopener">乗り場のページ</a>・<a href="https://svc01.p-counter.jp/doc-server-taxi/tokyo_taxi/yaesu_taxi_info.html" target="_blank" rel="noopener">待機所のページ</a></div>
+  </details>
+  <details class="card" id="yqCard" hidden><summary>🚕 東京駅八重洲口 乗り場の列（曜日・時間の目安）</summary>
     <div id="yqInfo">開くと読み込みます</div>
     <div class="yq"><table id="yqTbl"></table></div>
     <div id="yqTip"></div>
@@ -120,10 +137,10 @@ details summary{font-weight:700;color:var(--ink);cursor:pointer}
     ・土休日の時刻表は、土曜・日曜・祝日と12/30〜1/3に使います。
   </details>
 </main>
+<div id="ycZoom" hidden><img id="ycZoomImg" alt=""><button type="button" id="ycZoomClose">閉じる</button></div>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-// 試験中は管理者だけ（雨予報・帰りのバスと同じ確かめ方）
-// 2026-10-29 ユーザー指定：全員に公開（前は管理者とグループ1の人だけ）
+// 2026-10-29 ユーザー指定：全員に公開（前は管理者とグループ1の人だけ）。2026-12-03 メニューでも全員に出す・「試験」の文字を外す
 
 const SCRIPT_URL="https://script.google.com/macros/s/AKfycbzaCheINzPr7VXonUOs9CnwTCXCbRy0XqeMmaNw1vlNagiPqg_LyUDEQvrZA5axfnHPQQ/exec";   // build.py が本番のURLを入れる
 const KEY="tenko.shin", MAN_KEY="tenko.shinMan", NEXT_KEY="tenko.shinNext";
@@ -327,25 +344,47 @@ try{ const m=JSON.parse(localStorage.getItem(MAN_KEY)||"null"); if(m&&m.d===arrD
 try{ D=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){ D=null; }
 if(D&&D.rows) render();
 load();
-// 東京駅八重洲口の列（2026-12-02 本人指定・管理者だけの試し）：本人のPCが毎朝送る「曜日×時間の、列が長かった分の数」をサーバー（hpool の yget）から読む
+// 東京駅八重洲口のカメラ（2026-12-03 本人指定・全員）：公開の写真をスマホが直接見に行って出すだけ（保存しない・AIに送らない）。開くたびに閉じた状態から
 (function(){
-  let ap=""; try{ ap=(JSON.parse(localStorage.getItem("tenko.cfg")||"{}")||{}).apass||""; }catch(e){}
-  if(!ap||!SCRIPT_URL) return;   // 管理者の合言葉がない端末には出さない（サーバーでも確かめる）
-  const card=$("yqCard"); card.hidden=false; let got=null;   // ページの一番上に、開いた状態で出す（2026-12-02 本人指定）
+  const BASE="https://svc01.p-counter.jp/doc-server-taxi/tokyo_taxi/data/";
+  const NAME={"cam_a.jpg":"乗り場（前方カメラ）","cam_b.jpg":"乗り場（後方カメラ）","park.jpg":"タクシー待機所"};
+  const G=[["nori","乗り場",["cam_a.jpg","cam_b.jpg"]],["park","待機所",["park.jpg"]],["all","全部",["cam_a.jpg","cam_b.jpg","park.jpg"]]];
+  let sel="nori", at=0, zf="";
+  try{ const v=localStorage.getItem("tenko.ycam"); if(G.some(g=>g[0]===v)) sel=v; }catch(e){}
+  const card=$("ycCard"), zoom=$("ycZoom");
+  function draw(){ const g=G.find(x=>x[0]===sel)||G[0], t=Date.now(); at=t;
+    $("ycSel").innerHTML=G.map(([k,n])=>`<button type="button" data-yc="${k}" aria-pressed="${k===g[0]}">${n}</button>`).join("");
+    $("ycImgs").innerHTML=g[2].map(f=>`<figure><img src="${BASE}${f}?${t}" alt="${NAME[f]}" data-f="${f}" onerror="this.alt='写真を読み込めませんでした';this.style.minHeight='60px'"><figcaption>${NAME[f]}（押すと大きく出します）</figcaption></figure>`).join("");
+    const d=J(t).toISOString(); $("ycNote").textContent=`${d.slice(11,19)}に読み込んだ写真です（15秒ごとに替わります）`;
+    if(!zoom.hidden&&zf) $("ycZoomImg").src=`${BASE}${zf}?${t}`; }
+  $("ycSel").onclick=e=>{ const b=e.target.closest("[data-yc]"); if(!b) return; sel=b.dataset.yc; try{ localStorage.setItem("tenko.ycam",sel); }catch(e){} draw(); };
+  $("ycImgs").onclick=e=>{ const im=e.target.closest("[data-f]"); if(!im) return; zf=im.dataset.f; $("ycZoomImg").src=im.src; $("ycZoomImg").alt=NAME[zf]; zoom.hidden=false; document.body.style.overflow="hidden"; };
+  const unzoom=()=>{ zoom.hidden=true; zf=""; document.body.style.overflow=""; };
+  $("ycZoomClose").onclick=unzoom; zoom.onclick=e=>{ if(e.target===zoom) unzoom(); };
+  card.addEventListener("toggle",()=>{ if(card.open) draw(); });
+  const shown=()=>(card.open||!zoom.hidden)&&document.visibilityState==="visible";
+  setInterval(()=>{ if(shown()&&Date.now()-at>=15000) draw(); },3000);
+  document.addEventListener("visibilitychange",()=>{ if(shown()&&Date.now()-at>=15000) draw(); });
+})();
+// 東京駅八重洲口の列（2026-12-02 本人指定。2026-12-03 から全員に見せる）：本人のPCが毎朝送る「曜日×時間の、列が長かった分の数」をサーバー（hpool の yget）から読む
+(function(){
+  if(!SCRIPT_URL) return;
+  const card=$("yqCard"); card.hidden=false; let got=null;   // ページの上に、開いた状態で出す（2026-12-02 本人指定）
   const WDN=["月","火","水","木","金","土","日"];
   function draw(){ const d=got, v=d.v||[], m=d.m||[], n=d.n||[], rr=d.r||[], now=J(Date.now()), ni=((now.getUTCDay()+6)%7)*24+now.getUTCHours();
     const at=d.at?J(d.at).toISOString().slice(5,16).replace("-","/").replace("T"," "):"不明";
-    $("yqInfo").innerHTML=`記録：${esc(d.period||"不明")}（届いたのは ${at}）<br>ます目の数字は<b>1時間のうち、お客さんの列が長かった分の数</b>です（何日分かの平均。60に近いほど混んでいる）。「・」はまだ記録がない時間、赤い枠は今の時間です。待機所の車の数は分かりません（不明）。${d.r?`<br><span class="yqleg"></span>☔ オレンジの枠は、平均に雨の日が入っている時間です（気象庁アメダス「東京」で、その1時間の雨量が0.5mm以上）。`:""}`;
+    const nd=Math.max(0,...n.map(x=>+x||0));
+    $("yqInfo").innerHTML=`<b>カメラの写真から機械で数えた目安です</b>（記録 ${esc(d.period||"不明")}・1つの時間で多くて${nd}日分。届いたのは ${at}）。本当の待ち時間と照らし合わせてはいません。<br>ます目の数字は<b>1時間のうち、お客さんの列が長かった分の数</b>です（何日分かの平均。60に近いほど混んでいる）。「不明」はまだ記録がない時間、<span class="yqleg1"></span>点線の枠は1日分だけの記録（参考）、赤い枠は今の時間です。待機所の車の数は分かりません（不明）。${d.r?`<br><span class="yqleg"></span>☔ オレンジの枠は、平均に雨の日が入っている時間です（気象庁アメダス「東京」で、その1時間の雨量が0.5mm以上）。`:""}`;
     const lv=x=>x==null?"none":x>=48?"l4":x>=36?"l3":x>=24?"l2":x>=12?"l1":"l0";
     let h="<tr><th></th>"+Array.from({length:24},(_,i)=>`<th>${i}</th>`).join("")+"</tr>";
-    for(let w=0;w<7;w++){ h+=`<tr><th>${WDN[w]}</th>`; for(let hr=0;hr<24;hr++){ const i=w*24+hr, x=v[i]; h+=`<td class="${lv(x)}${i===ni?" now":""}${x!=null&&rr[i]?" rn":""}" data-yq="${i}">${x==null?"・":Math.round(x)}${x!=null&&rr[i]?"<i>☔</i>":""}</td>`; } h+="</tr>"; }
+    for(let w=0;w<7;w++){ h+=`<tr><th>${WDN[w]}</th>`; for(let hr=0;hr<24;hr++){ const i=w*24+hr, x=v[i]; h+=`<td class="${lv(x)}${i===ni?" now":""}${x!=null&&rr[i]?" rn":""}${x!=null&&(+n[i]||0)<=1?" one":""}" data-yq="${i}">${x==null?"<small style=\"font-size:8px\">不明</small>":Math.round(x)}${x!=null&&rr[i]?"<i>☔</i>":""}</td>`; } h+="</tr>"; }
     $("yqTbl").innerHTML=h;
-    const tip=i=>{ const x=v[i]; $("yqTip").textContent=`${WDN[Math.floor(i/24)]}曜 ${i%24}時台：`+(x==null?"まだ記録がありません":`列が長い 約${Math.round(x)}分・ふつう 約${Math.round(m[i]||0)}分（${n[i]||0}日分の平均${rr[i]?`。そのうち雨の日 ${rr[i]}日`:""}）`); };
+    const tip=i=>{ const x=v[i]; $("yqTip").textContent=`${WDN[Math.floor(i/24)]}曜 ${i%24}時台：`+(x==null?"不明（まだ記録がありません）":`列が長い 約${Math.round(x)}分・ふつう 約${Math.round(m[i]||0)}分（${(+n[i]||0)<=1?"1日分だけの記録・参考":`${n[i]}日分の平均`}${rr[i]?`。そのうち雨の日 ${rr[i]}日`:""}）`); };
     $("yqTbl").querySelectorAll("[data-yq]").forEach(td=>td.onclick=()=>tip(+td.dataset.yq)); tip(ni);
     $("yqSrc").textContent="出典："+(d.src||"不明")+(d.th?`　線引き：${d.th}`:""); }
   async function yq(force){ if(got&&!force){ draw(); return; }
     $("yqInfo").textContent="読み込んでいます…";
-    try{ const j=await post({action:"hpool",op:"yget",adminPass:ap});
+    try{ const j=await post({action:"hpool",op:"yget"});
       if(!j||!j.ok){ $("yqInfo").textContent=(j&&j.error)||"読み込めませんでした"; return; }
       if(j.none){ $("yqInfo").textContent="まだ数字が届いていません（本人のPCが毎朝送ります）"; return; }
       got=j; draw(); }catch(e){ $("yqInfo").textContent="通信できませんでした。電波のよいところでもう一度"; } }
