@@ -107,6 +107,13 @@ details summary{font-weight:700;color:var(--ink);cursor:pointer}
     <div id="yqInfo">開くと読み込みます</div>
     <div class="yq"><table id="yqTbl"></table></div>
     <div id="yqTip"></div>
+    <details style="margin-top:6px"><summary>表の見方（数字の意味）</summary>
+      ・ます目の数字は、<b>その曜日・その時間の1時間（60分）のうち、「お客さんの列が長かった」と判定した分の数</b>です（何日分かの平均）。<br>
+      ・たとえば「月曜 0時台 30」なら、月曜の0時台は1時間のうち約30分、列の後ろの方までお客さんがいた、という意味です。<b>60に近いほど、その時間はずっと混んでいた</b>ことになります。<br>
+      ・数え方：乗り場の<b>後ろのカメラ</b>（列の後ろの方を写すカメラ）の写真を1分ごとに1分前の写真と比べ、写真の中の変わった場所が15%以上なら「列が長い」、5〜15%なら「ふつう」と数えています。<br>
+      ・お客さんの<b>人数や待ち時間ではありません</b>。タクシーの<b>台数でもありません</b>。<br>
+      ・「15%以上なら長い」の線は仮のもので、本当の待ち時間と照らし合わせてはいません。あくまで目安として見てください。
+    </details>
     <div id="yqSrc" style="font-size:12px"></div>
     <button class="btn sub" id="yqReload" style="margin-top:6px">読み直す</button>
   </details>
@@ -374,14 +381,14 @@ load();
   function draw(){ const d=got, v=d.v||[], m=d.m||[], n=d.n||[], rr=d.r||[], now=J(Date.now()), ni=((now.getUTCDay()+6)%7)*24+now.getUTCHours();
     const at=d.at?J(d.at).toISOString().slice(5,16).replace("-","/").replace("T"," "):"不明";
     const nd=Math.max(0,...n.map(x=>+x||0));
-    $("yqInfo").innerHTML=`<b>カメラの写真から機械で数えた目安です</b>（記録 ${esc(d.period||"不明")}・1つの時間で多くて${nd}日分。届いたのは ${at}）。本当の待ち時間と照らし合わせてはいません。<br>ます目の数字は<b>1時間のうち、お客さんの列が長かった分の数</b>です（何日分かの平均。60に近いほど混んでいる）。「不明」はまだ記録がない時間、<span class="yqleg1"></span>点線の枠は1日分だけの記録（参考）、赤い枠は今の時間です。待機所の車の数は分かりません（不明）。${d.r?`<br><span class="yqleg"></span>☔ オレンジの枠は、平均に雨の日が入っている時間です（気象庁アメダス「東京」で、その1時間の雨量が0.5mm以上）。`:""}`;
+    $("yqInfo").innerHTML=`<b>カメラの写真から自動で測った、お客さんの列の長さの目安です</b>（記録 ${esc(d.period||"不明")}・1つの時間で多くて${nd}日分。届いたのは ${at}）。本当の待ち時間と照らし合わせてはいません。<br>ます目の数字は<b>1時間のうち、お客さんの列が長かった分の数</b>です（何日分かの平均。60に近いほど混んでいる）。「不明」はまだ記録がない時間、<span class="yqleg1"></span>点線の枠は1日分だけの記録（参考）、赤い枠は今の時間です。待機所の車の数は分かりません（不明）。${d.r?`<br><span class="yqleg"></span>☔ オレンジの枠は、平均に雨の日が入っている時間です（気象庁アメダス「東京」で、その1時間の雨量が0.5mm以上）。`:""}`;
     const lv=x=>x==null?"none":x>=48?"l4":x>=36?"l3":x>=24?"l2":x>=12?"l1":"l0";
     let h="<tr><th></th>"+Array.from({length:24},(_,i)=>`<th>${i}</th>`).join("")+"</tr>";
     for(let w=0;w<7;w++){ h+=`<tr><th>${WDN[w]}</th>`; for(let hr=0;hr<24;hr++){ const i=w*24+hr, x=v[i]; h+=`<td class="${lv(x)}${i===ni?" now":""}${x!=null&&rr[i]?" rn":""}${x!=null&&(+n[i]||0)<=1?" one":""}" data-yq="${i}">${x==null?"<small style=\"font-size:8px\">不明</small>":Math.round(x)}${x!=null&&rr[i]?"<i>☔</i>":""}</td>`; } h+="</tr>"; }
     $("yqTbl").innerHTML=h;
     const tip=i=>{ const x=v[i]; $("yqTip").textContent=`${WDN[Math.floor(i/24)]}曜 ${i%24}時台：`+(x==null?"不明（まだ記録がありません）":`列が長い 約${Math.round(x)}分・ふつう 約${Math.round(m[i]||0)}分（${(+n[i]||0)<=1?"1日分だけの記録・参考":`${n[i]}日分の平均`}${rr[i]?`。そのうち雨の日 ${rr[i]}日`:""}）`); };
     $("yqTbl").querySelectorAll("[data-yq]").forEach(td=>td.onclick=()=>tip(+td.dataset.yq)); tip(ni);
-    $("yqSrc").textContent="出典："+(d.src||"不明")+(d.th?`　線引き：${d.th}`:""); }
+    $("yqSrc").textContent="出典：東京タクシーセンター「東京駅八重洲口前タクシー乗り場」のカメラの写真から自動で測った、お客さんの列の長さの目安"+(d.th?`　線引き：${d.th}`:""); }   // 2026-12-03 本人指定の文言（サーバーの src は使わない）
   async function yq(force){ if(got&&!force){ draw(); return; }
     $("yqInfo").textContent="読み込んでいます…";
     try{ const j=await post({action:"hpool",op:"yget"});
