@@ -78,12 +78,21 @@ details summary{font-weight:700;color:var(--ink);cursor:pointer}
 .yq td.none{background:var(--grid);color:var(--muted)}
 .yq td.l0{background:var(--acc-bg)}.yq td.l1{background:#B9D7E1;color:#17201E}.yq td.l2{background:#7FB3C6;color:#17201E}.yq td.l3{background:#3F87A3;color:#fff}.yq td.l4{background:#1D5E78;color:#fff}
 .yq td.now{outline:3px solid var(--red);outline-offset:-1px}
+.yq td{position:relative}.yq td.rn{box-shadow:inset 0 0 0 3px #E8590C}.yq td i{position:absolute;top:-4px;right:-3px;font-size:9px;font-style:normal}
+.yqleg{display:inline-block;width:13px;height:13px;border-radius:3px;box-shadow:inset 0 0 0 3px #E8590C;vertical-align:-2px;margin-right:3px}
 #yqTip{min-height:1.6em;margin-top:6px;color:var(--ink);font-weight:700}
 .lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;font-size:16px;line-height:1.6;text-align:center;background:var(--bg)}
 </style>
 </head>
 <body>
 <main>
+  <details class="card" id="yqCard" hidden><summary>🚕 東京駅八重洲口 乗り場の列（管理者だけ・試し）</summary>
+    <div id="yqInfo">開くと読み込みます</div>
+    <div class="yq"><table id="yqTbl"></table></div>
+    <div id="yqTip"></div>
+    <div id="yqSrc" style="font-size:12px"></div>
+    <button class="btn sub" id="yqReload" style="margin-top:6px">読み直す</button>
+  </details>
   <section class="card">
     <div class="seg" role="group" aria-label="表示"><button data-m="arr" aria-pressed="true">🌙 最終便（到着）</button><button data-m="dep" aria-pressed="false">🌅 始発（出発）</button></div>
     <div class="top" style="margin-top:10px">
@@ -100,13 +109,6 @@ details summary{font-weight:700;color:var(--ink);cursor:pointer}
     <div class="daybar" style="margin-top:6px">駅のピンを押すと、最終の到着と始発の出発を出します。</div>
   </section>
   <div id="list" style="display:grid;gap:14px"></div>
-  <details class="card" id="yqCard" hidden><summary>🚕 東京駅八重洲口 乗り場の列（管理者だけ・試し）</summary>
-    <div id="yqInfo">開くと読み込みます</div>
-    <div class="yq"><table id="yqTbl"></table></div>
-    <div id="yqTip"></div>
-    <div id="yqSrc" style="font-size:12px"></div>
-    <button class="btn sub" id="yqReload" style="margin-top:6px">読み直す</button>
-  </details>
   <details class="card"><summary>在来線（JR）の終電・始発</summary><div id="locBox"></div></details>
   <details class="card"><summary>使い方・注意</summary>
     ・<b>最終便</b>は、東京・品川・上野・大宮に着く新幹線の最後の数本です。着いた時刻から<b>在来線の終電</b>（その駅を出る最後の電車）と比べて、乗り継げない方面があれば<span class="bg or">乗り継げない</span>、全部の終電が出たあとなら<span class="bg red">終電後</span>を付けます。乗換の余裕（初期値10分）を足して比べています。<br>
@@ -329,16 +331,16 @@ load();
 (function(){
   let ap=""; try{ ap=(JSON.parse(localStorage.getItem("tenko.cfg")||"{}")||{}).apass||""; }catch(e){}
   if(!ap||!SCRIPT_URL) return;   // 管理者の合言葉がない端末には出さない（サーバーでも確かめる）
-  const card=$("yqCard"); card.hidden=false; let got=null;
+  const card=$("yqCard"); card.hidden=false; let got=null;   // ページの一番上に、開いた状態で出す（2026-12-02 本人指定）
   const WDN=["月","火","水","木","金","土","日"];
-  function draw(){ const d=got, v=d.v||[], m=d.m||[], n=d.n||[], now=J(Date.now()), ni=((now.getUTCDay()+6)%7)*24+now.getUTCHours();
+  function draw(){ const d=got, v=d.v||[], m=d.m||[], n=d.n||[], rr=d.r||[], now=J(Date.now()), ni=((now.getUTCDay()+6)%7)*24+now.getUTCHours();
     const at=d.at?J(d.at).toISOString().slice(5,16).replace("-","/").replace("T"," "):"不明";
-    $("yqInfo").innerHTML=`記録：${esc(d.period||"不明")}（届いたのは ${at}）<br>ます目の数字は<b>1時間のうち、お客さんの列が長かった分の数</b>です（何日分かの平均。60に近いほど混んでいる）。「・」はまだ記録がない時間、赤い枠は今の時間です。待機所の車の数は分かりません（不明）。`;
+    $("yqInfo").innerHTML=`記録：${esc(d.period||"不明")}（届いたのは ${at}）<br>ます目の数字は<b>1時間のうち、お客さんの列が長かった分の数</b>です（何日分かの平均。60に近いほど混んでいる）。「・」はまだ記録がない時間、赤い枠は今の時間です。待機所の車の数は分かりません（不明）。${d.r?`<br><span class="yqleg"></span>☔ オレンジの枠は、平均に雨の日が入っている時間です（気象庁アメダス「東京」で、その1時間の雨量が0.5mm以上）。`:""}`;
     const lv=x=>x==null?"none":x>=48?"l4":x>=36?"l3":x>=24?"l2":x>=12?"l1":"l0";
     let h="<tr><th></th>"+Array.from({length:24},(_,i)=>`<th>${i}</th>`).join("")+"</tr>";
-    for(let w=0;w<7;w++){ h+=`<tr><th>${WDN[w]}</th>`; for(let hr=0;hr<24;hr++){ const i=w*24+hr, x=v[i]; h+=`<td class="${lv(x)}${i===ni?" now":""}" data-yq="${i}">${x==null?"・":Math.round(x)}</td>`; } h+="</tr>"; }
+    for(let w=0;w<7;w++){ h+=`<tr><th>${WDN[w]}</th>`; for(let hr=0;hr<24;hr++){ const i=w*24+hr, x=v[i]; h+=`<td class="${lv(x)}${i===ni?" now":""}${x!=null&&rr[i]?" rn":""}" data-yq="${i}">${x==null?"・":Math.round(x)}${x!=null&&rr[i]?"<i>☔</i>":""}</td>`; } h+="</tr>"; }
     $("yqTbl").innerHTML=h;
-    const tip=i=>{ const x=v[i]; $("yqTip").textContent=`${WDN[Math.floor(i/24)]}曜 ${i%24}時台：`+(x==null?"まだ記録がありません":`列が長い 約${Math.round(x)}分・ふつう 約${Math.round(m[i]||0)}分（${n[i]||0}日分の平均）`); };
+    const tip=i=>{ const x=v[i]; $("yqTip").textContent=`${WDN[Math.floor(i/24)]}曜 ${i%24}時台：`+(x==null?"まだ記録がありません":`列が長い 約${Math.round(x)}分・ふつう 約${Math.round(m[i]||0)}分（${n[i]||0}日分の平均${rr[i]?`。そのうち雨の日 ${rr[i]}日`:""}）`); };
     $("yqTbl").querySelectorAll("[data-yq]").forEach(td=>td.onclick=()=>tip(+td.dataset.yq)); tip(ni);
     $("yqSrc").textContent="出典："+(d.src||"不明")+(d.th?`　線引き：${d.th}`:""); }
   async function yq(force){ if(got&&!force){ draw(); return; }
@@ -348,6 +350,7 @@ load();
       if(j.none){ $("yqInfo").textContent="まだ数字が届いていません（本人のPCが毎朝送ります）"; return; }
       got=j; draw(); }catch(e){ $("yqInfo").textContent="通信できませんでした。電波のよいところでもう一度"; } }
   card.addEventListener("toggle",()=>{ if(card.open) yq(false); });
+  card.open=true;
   $("yqReload").onclick=()=>yq(true);
 })();
 setInterval(()=>{ if(D&&!document.hidden) render(); },60000);                 // 「到着済み」「あと何分」を進める

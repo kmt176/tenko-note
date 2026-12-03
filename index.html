@@ -865,6 +865,9 @@ body.rtfull{overflow:hidden}
   <!-- 有給（2026-11-26 本人指定）：登録・取り消し・日付の変更、残りの回数、1年分の履歴 -->
   <button class="add" id="yuAddBtn">＋ 有給を登録</button>
   <section class="card" id="yuCard"></section>
+  <!-- 研修（2026-12-03 本人指定）：日当（初めは9,000円、設定で変えられる）。登録した日ごとに、そのときの金額を残す -->
+  <button class="add" id="kenAddBtn">＋ 研修を登録</button>
+  <section class="card" id="kenCard"></section>
 
   <section class="card" id="schedCard">
     <h2>会社の予定表から計画を入れる</h2>
@@ -1978,7 +1981,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-11-27 08:49</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-03 13:03</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2207,6 +2210,21 @@ body.rtfull{overflow:hidden}
     <div class="msg" id="yuMsg" role="status"></div>
   </div>
 </div>
+<!-- 研修の登録・直す（2026-12-03 本人指定。時間の入力はなし） -->
+<div class="sheet" id="kenSheet" hidden role="dialog" aria-modal="true" aria-labelledby="kenSheetTitle">
+  <div class="in">
+    <h2 id="kenSheetTitle">研修を登録</h2>
+    <div class="btnrow" style="justify-content:flex-end">
+      <button class="btn primary" id="kenSaveBtn">保存</button>
+      <button class="btn" id="kenCancelBtn">閉じる</button>
+      <button class="btn danger" id="kenDelBtn">研修を取り消す</button>
+    </div>
+    <div class="field"><label for="kenDate">研修の日</label><input type="date" id="kenDate"></div>
+    <div class="field"><label for="kenAmt">この日の日当（円）</label><input type="text" class="yenin" id="kenAmt" inputmode="numeric" autocomplete="off"></div>
+    <div class="src">時間の入力はいりません。日当は売上の月度の集計に、ほかと分けて出します（概算給与には入れません）。拘束時間・回数・実車時間には入れません。</div>
+    <div class="msg" id="kenMsg" role="status"></div>
+  </div>
+</div>
 <div class="sheet-bg" id="sheetBg" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="in">
@@ -2320,6 +2338,11 @@ body.rtfull{overflow:hidden}
   //   days[日付]={src:"hand"|"sch", fix:{amt,n,at}}（fix＝月度が締まって決まった金額）、skip＝予定表の「有」を本人が取り消した日、start＝起算日、per＝年の付与回数
   function yuCfg(){ const y=sales.yukyu=sales.yukyu||{}; y.days=y.days||{}; y.skip=y.skip||{}; if(!(+y.per>0)) y.per=5; return y; }
   const isYu=k=>!!(sales.yukyu&&sales.yukyu.days&&sales.yukyu.days[k]);
+  // 研修（2026-12-03 本人指定）：有給と同じく recs には混ぜず sales.kenshu に持つ
+  //   days[日付]={src:"hand"|"sch", amt:その日の日当（登録したときの設定の金額。あとで設定を変えても変わらない）}、skip＝予定表の「研」を本人が取り消した日、amt＝日当の設定（初めは9,000円）
+  const KEN_AMT0=9000;
+  function kenCfg(){ const y=sales.kenshu=sales.kenshu||{}; y.days=y.days||{}; y.skip=y.skip||{}; if(!(+y.amt>0)) y.amt=KEN_AMT0; return y; }
+  const isKen=k=>!!(sales.kenshu&&sales.kenshu.days&&sales.kenshu.days[k]);
 
   const $=id=>document.getElementById(id);
   // 声の入力は、ほかの画面へ移ったとき・アプリを閉じたとき（裏に回したとき）に必ず止める（2026-11-15 見直しの提案13・ユーザー指定）
@@ -2485,9 +2508,11 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     // 有給の日も、日付の順に並べる（押すと日付の変更・取り消し）
     const yuIn=Object.keys((sales.yukyu&&sales.yukyu.days)||{}).filter(k=>k>=P.start&&k<=P.end);
     const items=inP.map(c=>({k:c.r.date,h:card(c,false)})).concat(yuIn.map(k=>({k,h:`<button class="shift yu" data-yu="${k}">
-        <div class="top"><span class="date num">${md(k)}</span><span class="dow">${dow(k)}曜</span><span class="kind">🌴 有給${sales.yukyu.days[k].src==="sch"?"（予定表）":""}</span></div></button>`}))).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
+        <div class="top"><span class="date num">${md(k)}</span><span class="dow">${dow(k)}曜</span><span class="kind">🌴 有給${sales.yukyu.days[k].src==="sch"?"（予定表）":""}</span></div></button>`})))
+      .concat(Object.keys((sales.kenshu&&sales.kenshu.days)||{}).filter(k=>k>=P.start&&k<=P.end).map(k=>({k,h:`<button class="shift ken" data-ken="${k}">
+        <div class="top"><span class="date num">${md(k)}</span><span class="dow">${dow(k)}曜</span><span class="kind">🎓 研修 ${yen(sales.kenshu.days[k].amt||0)}円${sales.kenshu.days[k].src==="sch"?"（予定表）":""}</span></div></button>`}))).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
     $("list").innerHTML=(before?card(before,true):"")+items.map(x=>x.h).join("") || "";
-    setTimeout(()=>{ try{ renderYu(); }catch(e){} },0);   // 有給の残り・履歴（売上の計算を使うので、読み込みが終わってから）
+    setTimeout(()=>{ try{ renderYu(); }catch(e){} try{ renderKen(); }catch(e){} },0);   // 有給の残り・履歴（売上の計算を使うので、読み込みが終わってから）・研修の履歴
     { const t=todayStr(); $("todayJump").textContent=`📅 今日 ${md(t)}（${dow(t)}）へ`; }
     resetBackup();   // データが変わったら、作ったバックアップは作り直してもらう
   }
@@ -2508,7 +2533,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     $("fDate").value=r.date; $("fPb").value=r.pb; $("fPa").value=r.pa; $("fAb").value=r.ab; $("fAa").value=r.aa; $("fSh").value=r.sh||""; $("fKode").checked=!!r.kode;
     $("sheet").hidden=$("sheetBg").hidden=false; liveCalc(); $("fDate").focus();
   }
-  function closeSheet(){ $("sheet").hidden=$("sheetBg").hidden=true; $("yuSheet").hidden=true; }
+  function closeSheet(){ $("sheet").hidden=$("sheetBg").hidden=true; $("yuSheet").hidden=true; $("kenSheet").hidden=true; }
   function formRec(){ const r={id:editId||("r"+Date.now()),date:$("fDate").value,pb:$("fPb").value,pa:$("fPa").value,ab:$("fAb").value,aa:$("fAa").value}; if($("fSh").value) r.sh=$("fSh").value; if($("fKode").checked) r.kode=true; return r; }
   function liveCalc(){
     const f=formRec(); if(!f.date){ $("live").textContent="出社日を入れてください"; return; }
@@ -2528,7 +2553,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     recs=recs.filter(x=>x.id!==editId); save(); closeSheet(); render();
   };
   $("cancelBtn").onclick=closeSheet; $("sheetBg").onclick=closeSheet;
-  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&(!$("sheet").hidden||!$("yuSheet").hidden)) closeSheet(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&(!$("sheet").hidden||!$("yuSheet").hidden||!$("kenSheet").hidden)) closeSheet(); });
   // 今日へ：今日の日付の勤務 → なければ今が勤務中の勤務（前の日の出社など）→ なければ次の勤務。今日の月度でなければ月度も切りかえる
   $("todayJump").onclick=()=>{
     const t=todayStr(), all=calc(), nowD=new Date(), nowAbs=dayNo(t)*DAY+nowD.getHours()*60+nowD.getMinutes();
@@ -2539,7 +2564,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     el.scrollIntoView({behavior:"smooth",block:"center"});
     el.classList.add("jumped"); setTimeout(()=>el.classList.remove("jumped"),1800);
   };
-  $("list").addEventListener("click",e=>{ const b=e.target.closest(".shift"); if(!b) return; if(b.dataset.yu) openYu(b.dataset.yu); else openSheet(b.dataset.id); });
+  $("list").addEventListener("click",e=>{ const b=e.target.closest(".shift"); if(!b) return; if(b.dataset.yu) openYu(b.dataset.yu); else if(b.dataset.ken) openKen(b.dataset.ken); else openSheet(b.dataset.id); });
   $("addBtn").onclick=()=>openSheet(null);
   // ---- 有給の登録・直す・取り消す（2026-11-26 本人指定） ----
   let yuEdit=null, yuDelArmed=false;
@@ -2557,6 +2582,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   $("yuCancelBtn").onclick=closeSheet;
   $("yuSaveBtn").onclick=()=>{ const k=$("yuDate").value; if(!k){ $("yuMsg").textContent="日にちを入れてください"; return; }
     if(k!==yuEdit&&isYu(k)){ $("yuMsg").textContent="この日はもう有給になっています"; return; }
+    if(isKen(k)){ $("yuMsg").textContent="この日は研修になっています。先に研修を取り消してください"; return; }
     const bl=yuBlock(k); if(bl){ $("yuMsg").textContent=bl; return; }
     if(yuEdit&&yuEdit!==k) yuRemove(yuEdit);
     if(yuEdit!==k) yuAdd(k,"hand");
@@ -2564,6 +2590,42 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   $("yuDelBtn").onclick=()=>{ if(!yuEdit) return;
     if(!yuDelArmed){ yuDelArmed=true; $("yuDelBtn").textContent="もう一度押すと取り消し"; return; }
     yuRemove(yuEdit); saveSales(); closeSheet(); render(); };
+  // ---- 研修の登録・直す・取り消す（2026-12-03 本人指定） ----
+  let kenEdit=null, kenDelArmed=false;
+  function kenBlock(k){ const r=recs.find(x=>x.date===k); if(r&&(r.ab||r.aa)) return "この日は点呼の実績が入っているので、研修にできません";
+    const d=sales.days[k]; if(d&&d.rides&&d.rides.some(x=>!EVENTS.includes(x.kind))) return "この日は売上の記録があるので、研修にできません"; return ""; }
+  function kenAdd(k,src,amt){ const y=kenCfg(); y.days[k]={src,amt:Math.round(amt>0?amt:y.amt)}; delete y.skip[k]; return yuDropPlan(k); }   // 研修の日の、点呼の計画（実績のないもの）は外す
+  function kenRemove(k){ const y=kenCfg(), o=y.days[k]; if(!o) return; if(o.src==="sch") y.skip[k]=1; delete y.days[k]; }   // 予定表の「研」を取り消した日は、次に予定表を読んでも戻さない
+  function openKen(k){ const y=kenCfg(); kenEdit=k||null; kenDelArmed=false; $("kenDelBtn").textContent="研修を取り消す"; $("kenMsg").textContent="";
+    $("kenSheetTitle").textContent=k?"研修を直す":"研修を登録"; $("kenDelBtn").hidden=!k; $("kenDate").value=k||todayStr();
+    $("kenAmt").value=yen(k&&y.days[k]?y.days[k].amt:y.amt);
+    $("kenSheet").hidden=$("sheetBg").hidden=false; $("kenDate").focus(); }
+  $("kenAddBtn").onclick=()=>openKen(null);
+  $("kenCancelBtn").onclick=closeSheet;
+  $("kenSaveBtn").onclick=()=>{ const k=$("kenDate").value, amt=numOf($("kenAmt").value); if(!k){ $("kenMsg").textContent="日にちを入れてください"; return; }
+    if(!(amt>0)){ $("kenMsg").textContent="日当の金額を入れてください"; return; }
+    if(k!==kenEdit&&isKen(k)){ $("kenMsg").textContent="この日はもう研修になっています"; return; }
+    if(isYu(k)){ $("kenMsg").textContent="この日は有給になっています。先に有給を取り消してください"; return; }
+    const bl=kenBlock(k); if(bl){ $("kenMsg").textContent=bl; return; }
+    const y=kenCfg();
+    if(kenEdit&&kenEdit!==k) kenRemove(kenEdit);
+    if(kenEdit===k) y.days[k].amt=Math.round(amt); else kenAdd(k,"hand",amt);   // 日付を変えたら「手で登録」になる
+    saveSales(); const i=periodOf(k); if(i>=0) pIdx=i; closeSheet(); render(); };
+  $("kenDelBtn").onclick=()=>{ if(!kenEdit) return;
+    if(!kenDelArmed){ kenDelArmed=true; $("kenDelBtn").textContent="もう一度押すと取り消し"; return; }
+    kenRemove(kenEdit); saveSales(); closeSheet(); render(); };
+  // 研修の設定（日当）と1年分の履歴
+  function renderKen(){ const el=$("kenCard"); if(!el) return;
+    const y=kenCfg(), t=todayStr(), hist=Object.keys(y.days).filter(k=>k>addYear(t,-1)).sort().reverse();
+    el.innerHTML=`<h2>研修</h2>
+      <div class="src">日当 <span class="num">${yen(y.amt)}</span>円（今の設定）。登録した研修は、そのときの金額のまま残ります。</div>
+      <details${hist.length?"":" hidden"}><summary>1年分の履歴（${hist.length}回）</summary><table class="cmpt"><thead><tr><td>日</td><td>日当</td><td>入れ方</td></tr></thead><tbody>${hist.map(k=>`<tr><td class="num">${md(k)}（${dow(k)}）<br><small>${k.slice(0,4)}年</small></td><td class="num">${yen(y.days[k].amt||0)}円</td><td>${y.days[k].src==="sch"?"予定表":"手で登録"}</td></tr>`).join("")}</tbody></table></details>
+      <details><summary>研修の設定（日当）</summary>
+        <div class="field"><label for="kenAmtCfg">研修の日当（円）</label><input type="text" class="yenin" id="kenAmtCfg" inputmode="numeric" autocomplete="off" value="${yen(y.amt)}"></div>
+        <div class="src">変えると、これから登録する研修（予定表から入るものも）がこの金額になります。登録ずみの研修の金額は変わりません（変えたいときは、その研修を押して直します）。</div>
+      </details>`;
+    $("kenAmtCfg").onchange=()=>{ const v=Math.round(numOf($("kenAmtCfg").value)); if(v>0){ y.amt=v; saveSales(); } renderKen(); };
+  }
   $("prevP").onclick=()=>{ if(pIdx>0){pIdx--;render();} };
   $("nextP").onclick=()=>{ if(pIdx<PERIODS.length-1){pIdx++;render();} };
 
@@ -2805,9 +2867,14 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
       if(j.yu){ const y=yuCfg(), yset=new Set(j.yu), inCv=d=>(j.cover||[]).some(([a,b])=>d>=a&&d<=b);
         Object.keys(y.days).forEach(d=>{ const o=y.days[d]; if(o.src==="sch"&&!o.fix&&inCv(d)&&!yset.has(d)){ delete y.days[d]; yuCh=true; chg.push(md2(d)+"（有給でなくなった）"); } });
         j.yu.forEach(d=>{ if(y.days[d]||y.skip[d]||yuBlock(d)) return; yuAdd(d,"sch"); yuCh=true; chg.push(md2(d)+"（有給）"); }); }
+      // 研修（2026-12-03 本人指定）：予定表の「研」の日を研修にする（j.ken。サーバーが古いと来ないので、そのときは何もしない）。日当は今の設定の金額
+      //   予定表から入った研修で、予定表が直されて「研」でなくなった日は外す。自分で登録した研修はさわらない
+      if(j.ken){ const y=kenCfg(), kset=new Set(j.ken), inCv=d=>(j.cover||[]).some(([a,b])=>d>=a&&d<=b);
+        Object.keys(y.days).forEach(d=>{ const o=y.days[d]; if(o.src==="sch"&&inCv(d)&&!kset.has(d)){ delete y.days[d]; yuCh=true; chg.push(md2(d)+"（研修でなくなった）"); } });
+        j.ken.forEach(d=>{ if(y.days[d]||y.skip[d]||isYu(d)||kenBlock(d)) return; kenAdd(d,"sch",y.amt); yuCh=true; chg.push(md2(d)+"（研修）"); }); }
       if(yuCh) saveSales();
       (j.dates||[]).forEach(d=>{
-        if(isYu(d)) return;   // 有給の日には、出番の計画を入れない
+        if(isYu(d)||isKen(d)) return;   // 有給・研修の日には、出番の計画を入れない
         const ex=recs.find(r=>r.date===d), sh=shOf(d);
         if(ex){
           if(ex.ab) return;   // まだ業務前点呼をしていない勤務だけ
@@ -6889,6 +6956,11 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
       <div class="src num">税抜。税込 ${ok?yen(sum):"—"}円。1回分＝出勤した${n}乗務（公出を除く）の売上（総営収・税込）の平均 ${ok?yen(sum/ks.length):"—"}円${fixed?"":"。月度の途中や総営収が未入力のあいだは見込みで、変わります"}</div>
       ${ok?`<div class="row" style="margin-top:4px"><span>出勤分＋有給分（税抜）</span><span class="num" style="font-size:18px;font-weight:700">${yen(netWork+sum*cf.tax)}<small style="font-size:14px;color:var(--muted)"> 円</small></span></div>`:""}
       <div class="src">有給の分は、上の概算給与・賞与積立には入れていません（会社のきまりを確かめるまで分けて出します）。</div></div>`; }
+  // 月度の集計に出す研修の日当（概算給与・賞与積立には入れない。2026-12-03 本人指定：給与明細と照らし合わせるまで分けて出す）
+  function kenMonthHtml(P){ const y=kenCfg(), ks=Object.keys(y.days).filter(k=>k>=P.start&&k<=P.end).sort(); if(!ks.length) return "";
+    const sum=ks.reduce((s,k)=>s+(+y.days[k].amt||0),0);
+    return `<div class="grp" style="margin-top:8px"><div class="row"><span>🎓 研修 ${ks.length}回分</span><span class="num" style="font-size:22px;font-weight:700">${yen(sum)}<small style="font-size:14px;color:var(--muted)"> 円</small></span></div>
+      <div class="src num">日当の合計（${ks.map(k=>`${md(k)} ${yen(y.days[k].amt||0)}円`).join("・")}）。研修の日当は、上の概算給与・賞与積立には入れていません（給与明細と照らし合わせるまで分けて出します）。</div></div>`; }
 
   // ---- 月度の集計 ----
   let mIdx=-1, sView="day";
@@ -6952,7 +7024,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     // 6月度は12月度〜5月度、12月度は6月度〜11月度の積み立てを、その月の賞与見込みとして出す
     const bonusRow=P.m===6||P.m===12?(()=>{ let b=0; for(let i=mIdx-6;i<mIdx;i++) b+=periodNet(i)*cf.pay*cf.bonus;
       return `<div class="row" style="margin-top:8px"><span>${P.m}月の賞与見込み<small style="font-size:13px;color:var(--muted)">（${P.m===6?"12月度〜5月度":"6月度〜11月度"}）</small></span><span class="num" style="font-size:22px;font-weight:700">${yen(b)}<small style="font-size:14px;color:var(--muted)"> 円</small></span></div>`; })():"";
-    yuFreeze(); $("mSum").innerHTML=mSumHtml(done,cf,bonusRow,yuMonthHtml(P,cf,net));   // 有給の分は別に出す（2026-11-26）
+    yuFreeze(); $("mSum").innerHTML=mSumHtml(done,cf,bonusRow,yuMonthHtml(P,cf,net)+kenMonthHtml(P));   // 有給の分は別に出す（2026-11-26）・研修の日当も別に出す（2026-12-03）
     // 時間帯別：詳細入力の勤務だけで、1勤務あたりの平均と合計
     const hd=done.filter(x=>x.d.mode!=="simple"&&x.d.rides.some(r=>!isEv(r.kind)));
     const hs=Array(24).fill(0); hd.forEach(x=>hourly(x.d).forEach((v,h)=>hs[h]+=v));
@@ -6974,7 +7046,9 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     // 有給の日も日付の順に並べる（押しても何もしない。直すのは点呼の画面）
     const yuRows=Object.keys(yuCfg().days).filter(k=>k>=P.start&&k<=P.end).map(k=>{ const a=yuAmtOf(k);
       return {k,h:`<div class="mrow"><span class="d num">${md(k)}（${dow(k)}）</span><span>🌴</span><span class="a num">${a&&a.amt!=null?yen(a.amt*cf.tax)+"円":"—"}</span>
-        <span class="s">有給（${a&&a.fixed?"確定":"見込み"}・回数・実車時間には入れない）</span></div>`}; });
+        <span class="s">有給（${a&&a.fixed?"確定":"見込み"}・回数・実車時間には入れない）</span></div>`}; })
+      .concat(Object.keys(kenCfg().days).filter(k=>k>=P.start&&k<=P.end).map(k=>({k,h:`<div class="mrow"><span class="d num">${md(k)}（${dow(k)}）</span><span>🎓</span><span class="a num">${yen(kenCfg().days[k].amt||0)}円</span>
+        <span class="s">研修の日当（概算給与・回数・実車時間には入れない）</span></div>`})));
     $("mList").innerHTML=rows.map(x=>({k:x.k,h:`<button class="mrow" data-k="${x.k}">
         <span class="d num">${md(x.k)}（${dow(x.k)}）</span><span>${x.d.locked?"🔒":""}</span><span class="a num">${x.has?yen(x.amt*cf.tax)+"円":"未入力"}</span>
         <span class="s">${x.has?`${x.cnt}回${x.st.nokin!=null?"・納金 "+yen(x.st.nokin)+"円":""}${x.est?"・総営収未入力（見込み）":""}`:"この勤務の売上はまだありません"}</span></button>`})).concat(yuRows).sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:0).map(x=>x.h).join("")||`<div class="geo">この月度の勤務はまだありません</div>`;
