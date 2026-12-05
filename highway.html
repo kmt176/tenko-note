@@ -80,6 +80,7 @@ body.full .panel{display:none}
 .sres button small{color:var(--muted)}
 #fromBox[hidden]{display:none}
 /* ジャンクションの行ける方向（2026-11-13 ユーザー指定）：押せるJCTの名前・下の説明・地図の矢印とばつ印 */
+.mgb{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;border:2px solid currentColor;background:#fff;border-radius:12px;padding:2px 7px 2px 4px;font:800 12px/1.2 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}.mgb.R{color:#C92A2A}.mgb.L{color:#1864AB}.mgb.U{color:#5C6B68}/* 首都高の合流（2026-12-05 本人指定） */
 .jcb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;border:2px solid #5F3DC4;background:#fff;color:#5F3DC4;border-radius:14px;padding:4px 9px;font:800 13px/1.2 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
 .jcs{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:1500;max-width:520px;margin:0 auto;max-height:52%;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.28);padding:0 12px 12px}
 .jcs[hidden]{display:none}
@@ -134,7 +135,7 @@ details summary{padding:6px 0}
 <button id="fullOff" class="fullbtn" hidden>全画面を閉じる</button>
 <div id="gPanel" class="gpanel" hidden><div class="gbar"><b>🚦 渋滞込みの時間（Google）</b><button type="button" class="btn" id="gClose">閉じる</button></div><div id="gMap"></div><div id="gInfo"></div></div>
 <div class="panel" id="panel">
-  <div class="ph"><div class="pht"><b>🛣️ 高速マップ</b><span class="ver">版 2026-11-27 10:31</span></div><button id="fullOn">全画面</button><button id="fold">閉じる</button></div>
+  <div class="ph"><div class="pht"><b>🛣️ 高速マップ</b><span class="ver">版 2026-12-05 13:22</span></div><button id="fullOn">全画面</button><button id="fold">閉じる</button></div>
   <div class="pb" id="pbody">
     <div class="box">
       <b>出発</b>
@@ -167,6 +168,7 @@ details summary{padding:6px 0}
       <div>・会社負担（日報のルールと同じ）：帰り（空車・回送）のとき、首都高以外の高速は1,000円まで会社負担、首都高は500円の補助（首都高以外の高速と乗り継いだとき）。首都高だけのときは対象外。実車中はお客様の負担です。</div>
       <div>・入口・出口の名前が地図のデータで分からないときは「不明」と出します。</div>
       <div>・<b>ジャンクション（🔀）</b>：名前を押すと、来る向きごとに、行ける向き（緑の矢印）と行けない向き（灰色の×）が出ます。ルートを出したときは、通るジャンクションの進む向きだけ、いつも緑の矢印で出します。オープンストリートマップの一方通行の向きと道のつながりから出していて、データで決められない向きは「不明」と出します。内回り・外回りは道の向きから決めています（時計回り＝外回り）。工事・通行止めは入っていません。</div>
+      <div>・<b>首都高の合流（試し・2026-12-05）</b>：地図を大きくすると、入口やジャンクションで車が入ってくる所に「合流 右から」（赤）・「合流 左から」（青）の印が出ます。小さな矢印が自分の走る向きです。オープンストリートマップの道の形から作った目安で、決められない所は「不明」（灰色）です。実際とちがう所があれば教えてください。</div>
       <div id="dataInfo"></div>
     </details>
   </div>
@@ -252,6 +254,26 @@ function drawLbl(){
     L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="hwl ${cls}${t==="X"?" x":""}${z>=14?" big":""}">${t==="P"?"🅿 ":""}${esc(n)}</div>`})}).addTo(lblLayer); });
 }
 map.on("moveend",drawLbl);
+
+// ---- 首都高の合流（入口・ジャンクションから、右から入ってくるか左からか。2026-12-05 本人指定） ----
+// データ（highway.json の mg）は src/highway_merge.py で、オープンストリートマップの道の形と一方通行の向きだけから作る。
+// [名前, 合流点の緯度, 経度, "R"/"L"/"?", 自分の道, 自分の道の向き(度), 手前1.2kmの線, "e"入口/"j"JCT]。決められないものは「不明」
+const mgLayer=L.layerGroup().addTo(map);
+const MGS={R:"右から",L:"左から","?":"不明"};
+function mgName(x){ return x[0]||(x[7]==="e"?"名前不明の入口":"名前不明のジャンクション"); }
+function drawMg(){
+  mgLayer.clearLayers(); if(!HW||!HW.mg||map.getZoom()<14) return;
+  const b=map.getBounds().pad(.1);
+  HW.mg.forEach((x,i)=>{ if(!b.contains([x[1],x[2]])) return;
+    const p=flatPts(x[6]); let ll=[x[1],x[2]];
+    if(p.length>1){ let acc=0; for(let k=0;k+1<p.length;k++){ const d=distM(p[k],p[k+1]); if(acc+d>=120&&d>0){ const t=(120-acc)/d; ll=[p[k][0]+(p[k+1][0]-p[k][0])*t,p[k][1]+(p[k+1][1]-p[k][1])*t]; break; } acc+=d; } }   // 合流点の120m手前に出す（向きごとに重ならないように）
+    const c=x[3]==="R"?"R":x[3]==="L"?"L":"U", col=c==="R"?"#C92A2A":c==="L"?"#1864AB":"#5C6B68";
+    L.marker(ll,{zIndexOffset:400,keyboard:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="mgb ${c}" role="button" aria-label="${esc(mgName(x))} 合流 ${MGS[x[3]]}">${x[5]!=null?arrowSvg(x[5],col,14):""}合流 ${MGS[x[3]]}</div>`})})
+      .on("click",()=>{ if(tapMode){ onTap(ll); return; }
+        L.popup({maxWidth:260}).setLatLng([x[1],x[2]]).setContent(`<b>${esc(mgName(x))}${x[7]==="e"?"から":"で"}の合流</b><br>${x[4]?esc(x[4])+"を":""}矢印の向きに走っていると、${x[3]==="?"?"どちらから入ってくるかは<b>不明</b>です（地図のデータでは決められませんでした）":`<b>${MGS[x[3]]}</b>入ってきます`}。<br><small>オープンストリートマップの道の形から作った目安です。実際とちがうときは教えてください。</small>`).openOn(map); })
+      .addTo(mgLayer); });
+}
+map.on("moveend",drawMg);
 
 // ---- ジャンクションの行ける方向（2026-11-13 ユーザー指定） ----
 // データ（highway.json の jc）は src/highway_jct.py で、オープンストリートマップの一方通行の向きと道のつながりから作る。
@@ -818,8 +840,8 @@ $("r500Off").onclick=()=>{ r5Layer.clearLayers(); r500Last=null; $("r500Out").in
   $("dWard").innerHTML=`<option value="">読み込み中…</option>`; placeOpts();
   try{ HW=await fetch("highway.json?v="+Date.now()).then(r=>r.json());
     JCN=new Set((HW.jc||[]).map(g=>jn(g.n)));
-    buildGrid(); buildAdj(); drawHw(); drawLbl();
-    $("msg").textContent=""; $("dataInfo").textContent=`・高速のデータ：${HW.made}に作成（線${HW.ways.length}本・首都高の入口${HW.entries.length}・出口${HW.exits.length}）。`;
+    buildGrid(); buildAdj(); drawHw(); drawLbl(); drawMg();
+    $("msg").textContent=""; $("dataInfo").textContent=`・高速のデータ：${HW.made}に作成（線${HW.ways.length}本・首都高の入口${HW.entries.length}・出口${HW.exits.length}・合流${(HW.mg||[]).length}）。`;
   }catch(e){ $("msg").textContent="高速のデータを読み込めませんでした。電波を確認して開き直してください"; }
 })();
 })();
