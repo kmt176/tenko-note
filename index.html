@@ -1996,7 +1996,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-07 08:25</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-09 21:58</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2365,7 +2365,9 @@ body.rtfull{overflow:hidden}
   const srStopAll=()=>{ SR_LIVE.forEach(r=>{ try{ r.abort(); }catch(e){} }); SR_LIVE.clear(); };
   addEventListener("pagehide",srStopAll);
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) srStopAll(); });
-  const toMin=t=>{ if(!t) return null; const [h,m]=t.split(":").map(Number); return h*60+m; };
+  // 秒は切り捨て（2026-12-09 本人の指示書）：時刻は秒を0にしてから計算する。今の時刻を分に直すときはこれを使う
+  const floorToMinute=d=>{ const x=new Date(d); x.setSeconds(0,0); return x; };
+  const toMin=t=>{ if(!t) return null; const [h,m]=String(t).split(":").map(Number); return h*60+m; };   // "12:58:59" のように秒があっても、秒は見ない（切り捨て）
   const dayNo=d=>Math.round(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5);
   const hm=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); return s+Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); };
 const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor(m/60), r=m%60; return s+(h?h+"時間":"")+(r||!h?r+"分":""); };   // 長さを「3時間45分」と書く（連続配車の画面。時刻と見まちがえないように）
@@ -2480,7 +2482,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
         ${monFirst?`<div class="sub">13時間 <span class="num">${absToLabel(nx.deadline)}</span> まで</div>`:""}
         <div class="sub r21">14時間（週3回まで）<span class="num">${absToLabel(nx.w14)}</span>まで<small>今週ほかに14時間を超えた勤務 ${w14}回${w14>=3?"。今週はもう14時間を超えないでください":""}</small></div>
         <div class="sub">15時間（法令の上限）<span class="over num">${absToLabel(nx.hard)}</span> まで</div>
-        <div class="sub"><small>${nx.r.ab?`業務前点呼 ${nx.r.ab}（実績）から`:`計画 ${nx.r.pb||"--:--"} から。実績を入れると直ります`}</small></div>
+        <div class="sub"><small>${nx.r.ab?`業務前点呼 ${clock(toMin(nx.r.ab))}（実績）から`:`計画 ${nx.r.pb||"--:--"} から。実績を入れると直ります`}</small></div>
         ${restTxt?`<div class="sub">${restTxt}</div>`:""}`;
     } else if(nx){
       const restTxt=nx.rest!=null?`前の勤務からの休息 <span class="num">${hm(nx.rest)}</span>${nx.rest<nx.restMin?`（${nx.restMin/60}時間未満）`:""}`:"";
@@ -2489,7 +2491,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
         <div class="big num${monFirst?" monbig":""}">${absToLabel(monFirst?mc.deadline:nx.deadline)}</div>
         ${mc&&mc.deadline<nx.over22?`<div class="sub${monFirst?" r21":""}">月の上限（${mc.limit}時間）<span class="num">${mc.cap>0?absToLabel(mc.deadline):"もう上限です"}</span>${mc.cap>0?"まで":""}<small>この勤務で使える拘束時間 ${mc.cap>0?hm(mc.cap):"0:00"}（ほかの勤務は実績、なければ予定で数えています）</small></div>`:""}
         ${monFirst?`<div class="sub">2日平均21時間 <span class="num">${absToLabel(nx.deadline)}</span> まで</div>`:""}
-        <div class="sub r21">${REP/60}時間（報告書）<span class="num">${absToLabel(nx.ok21)}</span>まで<small>${nx.r.ab?`業務前点呼 ${nx.r.ab}（実績）から`:`計画 ${nx.r.pb||"--:--"} から。実績を入れると直ります`}</small></div>
+        <div class="sub r21">${REP/60}時間（報告書）<span class="num">${absToLabel(nx.ok21)}</span>まで<small>${nx.r.ab?`業務前点呼 ${clock(toMin(nx.r.ab))}（実績）から`:`計画 ${nx.r.pb||"--:--"} から。実績を入れると直ります`}</small></div>
         <div class="sub">22時間（法令の上限）<span class="over num">${absToLabel(nx.over22)}</span> まで</div>
         <div class="sub">今回の上限 <span class="num">${hm(nx.max)}</span>（前回 <span class="num">${nx.prevDur!=null?hm(nx.prevDur):"—"}</span>）・納金〆 ${m2hm(NOKIN)}</div>
         ${restTxt?`<div class="sub">${restTxt}</div>`:""}`;
@@ -6469,7 +6471,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     return ev?ev.on:r&&(r.ab||r.pb)?toMin(r.ab||r.pb):10*60;
   }
   const fromInput=(k,t)=>{ const m=toMin(t); if(m==null) return null; return m<startOf(k)-60?m+DAY:m; };
-  const nowMin=k=>Math.round((Date.now()-dayStart(k).getTime())/60000);
+  const nowMin=k=>Math.floor((floorToMinute(Date.now()).getTime()-dayStart(k).getTime())/60000);   // 2026-12-09：四捨五入をやめて切り捨て（12:58:59に押したら12:58）
 
   // アプリ手配料（社内決済の200円）：チェックがあればそれに従う。なければ「配車でGO Pay以外」を社内決済とみなす（Excelと同じ）
   // 連続配車＝手上げを取らず、ずっと迎車を受けるモード。計算は配車と同じ（アプリ手配料・配車の回数）
@@ -10267,7 +10269,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 保存したデータをスマホが勝手に消さないよう依頼する（対応していない機種では何もしない）
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   // 計算の自動試験の入口（tests	est_calc.py が使う）。このパソコンで試すとき（localhost）だけ出し、公開のページでは出さない（2026-11-10）
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={floorToMinute,nowMin,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null};
   renderLinks();
   if(PROD) $("lResult").innerHTML=`<div class="geo">目的地を入れて「時間を調べる」を押すと、行きと帰り（高速・一般道）の時間と、業務後点呼の期限に間に合うかをここに出します。${cfg.pass?"":"<br>はじめに、下の「仲間用の合言葉」で合言葉を入れてください。"}</div>`;
   else showDemo();
