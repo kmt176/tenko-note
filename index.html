@@ -2020,7 +2020,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-10 10:28</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-10 10:39</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -7059,18 +7059,22 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   const cumAvg=(L,w)=>L&&L.length?L.reduce((a,c)=>a+c.at(w),0)/L.length:null;
   const cumAll=skip=>Object.keys(sales.days).filter(x=>x!==skip).sort().map(cumOf).filter(c=>c&&!c.live);
   const cumMan=v=>v>=10000?(Math.round(v/1000)/10)+"万":yen(Math.round(v));
-  const cumX=ends=>Math.min(DAY,Math.max(CUM_STEP,Math.ceil(Math.max(1,...ends)/CUM_STEP)*CUM_STEP));
   const cumSteps=c=>{ const p=[[0,0]]; let v=0; c.xs.forEach(([w,a])=>{ p.push([w,v]); v+=a; p.push([w,v]); }); p.push([c.end,v]); return p; };
   const cumAvgPts=(L,X)=>{ const p=[]; for(let w=0;w<=X;w+=15) p.push([w,cumAvg(L,w)]); return p; };
+  // 区切り：4時間ごと。最後の区切りは入庫まで（4時間に足りない幅になる。2026-12-10 本人指定）
+  const cumMarks=X=>{ const a=[]; for(let m=CUM_STEP;m<X;m+=CUM_STEP) a.push(m); return a; };
+  const cumLen=m=>`${Math.floor(m/60)}時間${m%60?(m%60)+"分":""}`;
+  const cumBars=(X,v,vEnd)=>{ const ms=cumMarks(X); return ms.map(m=>({from:m-CUM_STEP,m,v:v(m)})).concat([{from:ms.length?ms[ms.length-1]:0,m:X,v:vEnd}]); };
   function cumSvg(bars,lines,X,label,clk,reach){   // clk＝営業時間→時計の時刻（1勤務の画面だけ）、reach＝ここまでは実績（先は目安）
     const W=340,H=clk?190:176,L=40,R=10,T=10,B=clk?36:22, ymax=Math.max(1,...bars.map(b=>b.v||0),...lines.flatMap(l=>l.pts.map(p=>p[1]||0)))*1.08;
     const sx=w=>L+(W-L-R)*Math.min(w,X)/X, sy=v=>T+(H-T-B)*(1-v/ymax), f=n=>n.toFixed(1);
     let s=`<svg class="cumsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">`;
     [0,0.5,1].forEach(q=>{ const v=ymax/1.08*q, y=f(sy(v)); s+=`<line class="cg" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="ct" x="${L-4}" y="${f(sy(v)+4)}" text-anchor="end">${q?cumMan(v):"0"}</text>`; });
-    bars.forEach(b=>{ if(b.v==null||!(b.v>0)) return; const x0=sx(b.m-CUM_STEP)+3, x1=sx(b.m)-3; s+=`<rect class="cb" rx="3" x="${f(x0)}" y="${f(sy(b.v))}" width="${f(Math.max(1,x1-x0))}" height="${f(sy(0)-sy(b.v))}"/>`; });
-    const y1=clk?H-20:H-6;
-    s+=`<text class="ct" x="${L}" y="${y1}" text-anchor="middle">0</text>`; for(let m=CUM_STEP;m<=X;m+=CUM_STEP) s+=`<text class="ct" x="${f(sx(m))}" y="${y1}" text-anchor="${m===X?"end":"middle"}">${m/60}${m===X?"時間":""}</text>`;
-    if(clk) for(let m=0;m<=X;m+=CUM_STEP){ const t=clk(m), est=reach!=null&&m>reach; s+=`<text class="ct ck${est?" est":""}" x="${f(sx(m))}" y="${H-5}" text-anchor="${m===X?"end":"middle"}">${clock(((t%DAY)+DAY)%DAY)}</text>`; }
+    bars.forEach(b=>{ if(b.v==null||!(b.v>0)) return; const x0=sx(b.from)+3, x1=sx(b.m)-3; s+=`<rect class="cb" rx="3" x="${f(x0)}" y="${f(sy(b.v))}" width="${f(Math.max(1,x1-x0))}" height="${f(sy(0)-sy(b.v))}"/>`; });
+    const y1=clk?H-20:H-6, ms=cumMarks(X), tk=[0,...ms.filter(m=>sx(X)-sx(m)>=48),X];   // 最後の区切りの手前の目盛りが近すぎるときは、字を出さない（重ならないように）
+    tk.forEach(m=>{ const end=m===X, an=end?"end":"middle";
+      s+=`<text class="ct" x="${f(sx(m))}" y="${y1}" text-anchor="${an}">${end?cumLen(X):m/60}</text>`;
+      if(clk){ const t=clk(m), est=reach!=null&&m>reach; s+=`<text class="ct ck${est?" est":""}" x="${f(sx(m))}" y="${H-5}" text-anchor="${an}">${clock(((t%DAY)+DAY)%DAY)}</text>`; } });
     lines.forEach(l=>{ const pts=l.pts.filter(p=>p[1]!=null); if(pts.length<2) return; s+=`<polyline class="${l.cls}" points="${pts.map(p=>f(sx(p[0]))+","+f(sy(p[1]))).join(" ")}"/>`;
       if(l.dot){ const p=pts[pts.length-1]; s+=`<circle class="cdot" r="4.5" cx="${f(sx(p[0]))}" cy="${f(sy(p[1]))}"/>`; } });
     return s+"</svg>";
@@ -7080,30 +7084,32 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   function cumDayHtml(k){
     const c=cumOf(k); if(!c) return `<div class="geo">乗車の記録がありません</div>`;
     const all=cumAll(k), pi=periodOf(k), mon=all.filter(x=>periodOf(x.k)===pi), prev=all.filter(x=>x.k<k).pop()||null, pmon=all.filter(x=>periodOf(x.k)===pi-1);
-    const X=cumX([c.end,...mon.map(x=>x.end)]);
-    const bars=[]; for(let m=CUM_STEP;m<=X;m+=CUM_STEP) bars.push({m,v:cumAvg(mon,m)});
+    const avgEnd=mon.length?Math.round(mon.reduce((a,x)=>a+x.end,0)/mon.length):0;
+    const X=Math.max(1,c.live?Math.max(c.end,avgEnd):c.end);   // 終わった勤務は入庫まで。勤務中は、今までか月度の平均の長さの長いほう
+    const bars=cumBars(X,m=>cumAvg(mon,m),cumAvg(mon,Infinity)), ms=cumMarks(X);
     const lines=[]; if(prev) lines.push({cls:"cp",pts:cumSteps(prev)}); lines.push({cls:"cl",pts:cumSteps(c),dot:c.live});
     const row=(lab,w,cls)=>{ const v=c.live&&w>c.end?null:(w===Infinity?c.total:c.at(w));
       return `<tr${cls?` class="${cls}"`:""}><td>${lab}</td><td>${v==null?"—":yen(v)}</td><td>${cumDiff(v,cumAvg(mon,w))}</td><td>${cumDiff(v,prev?prev.at(w):null)}</td><td>${cumDiff(v,cumAvg(pmon,w))}</td></tr>`; };
-    let rows=""; for(let m=CUM_STEP;m<=X;m+=CUM_STEP){ if(c.live&&c.end<m&&c.end>m-CUM_STEP) rows+=row(`今（${hm(c.end)}）`,c.end,"now"); rows+=row(`${m/60}時間まで`,m); }
-    if(!c.live) rows+=row("合計（最後まで）",Infinity,"now");
+    let rows=""; ms.forEach(m=>{ if(c.live&&c.end<m&&c.end>m-CUM_STEP) rows+=row(`今（${hm(c.end)}）`,c.end,"now"); rows+=row(`${m/60}時間まで`,m); });
+    if(c.live&&c.end>=(ms.length?ms[ms.length-1]:0)) rows+=row(`今（${hm(c.end)}）`,c.end,"now");
+    if(!c.live) rows+=row(`合計（入庫まで・${cumLen(c.end)}）`,Infinity,"now");
     return `<div class="cumleg"><span><i class="lb"></i>月度の平均</span><span><i class="ll"></i>今回</span>${prev?`<span><i class="lp"></i>前回（${md(prev.k)}）</span>`:""}</div>`
       +cumSvg(bars,lines,X,"4時間ごとの売上の累計",c.clk,c.live?c.end:null)
       +`<table class="cumtbl"><thead><tr><th>営業時間</th><th>今回</th><th>月度平均比</th><th>前回比</th><th>前月度比</th></tr></thead><tbody>${rows}</tbody></table>`
-      +`<div class="src">目盛りの下の時刻は、この勤務の時計の時刻（出庫${clock(((c.clk(0)%DAY)+DAY)%DAY)}。休憩の分だけ後ろにずれます${c.live?"。薄い色の時刻は、この先休憩をとらない場合の目安":""}）。月度平均：この月度のほかの${mon.length}勤務。前回：${prev?md(prev.k)+"出庫":"なし"}。前月度：${pmon.length}勤務の平均。営業時間（休憩を除く）${hm(c.end)}${c.live?"（今まで）":""}。プラス（緑）は上回り、マイナス（赤）は下回り。</div>`;
+      +`<div class="src">最後の区切りは${c.live?"月度の平均の長さ":"入庫"}までです（4時間に足りない幅になります。その棒は月度の平均の合計）。目盛りの下の時刻は、この勤務の時計の時刻（出庫${clock(((c.clk(0)%DAY)+DAY)%DAY)}。休憩の分だけ後ろにずれます${c.live?"。薄い色の時刻は、この先休憩をとらない場合の目安":""}）。月度平均：この月度のほかの${mon.length}勤務。前回：${prev?md(prev.k)+"出庫":"なし"}。前月度：${pmon.length}勤務の平均。営業時間（休憩を除く）${hm(c.end)}${c.live?"（今まで）":""}。プラス（緑）は上回り、マイナス（赤）は下回り。</div>`;
   }
   // 月度の画面
   function cumMonthHtml(pi){
     const all=cumAll(null), mon=all.filter(x=>periodOf(x.k)===pi), pmon=all.filter(x=>periodOf(x.k)===pi-1);
     if(!mon.length) return `<div class="geo">詳細入力の勤務がありません</div>`;
-    const X=cumX(mon.map(x=>x.end)), bars=[]; for(let m=CUM_STEP;m<=X;m+=CUM_STEP) bars.push({m,v:cumAvg(mon,m)});
-    const lines=pmon.length?[{cls:"cp",pts:cumAvgPts(pmon,X)}]:[];
-    let rows=""; for(let m=CUM_STEP;m<=X;m+=CUM_STEP){ const v=cumAvg(mon,m); rows+=`<tr><td>${m/60}時間まで</td><td>${yen(Math.round(v))}</td><td>${cumDiff(v,cumAvg(pmon,m))}</td></tr>`; }
-    const tv=cumAvg(mon,Infinity); rows+=`<tr class="now"><td>合計（最後まで）</td><td>${yen(Math.round(tv))}</td><td>${cumDiff(tv,cumAvg(pmon,Infinity))}</td></tr>`;
+    const X=Math.max(1,Math.round(mon.reduce((a,x)=>a+x.end,0)/mon.length)), bars=cumBars(X,m=>cumAvg(mon,m),cumAvg(mon,Infinity));   // 最後の区切りは、平均の営業時間まで
+    const lines=pmon.length?[{cls:"cp",pts:cumAvgPts(pmon,X).concat([[X,cumAvg(pmon,Infinity)]])}]:[];
+    let rows=""; cumMarks(X).forEach(m=>{ const v=cumAvg(mon,m); rows+=`<tr><td>${m/60}時間まで</td><td>${yen(Math.round(v))}</td><td>${cumDiff(v,cumAvg(pmon,m))}</td></tr>`; });
+    const tv=cumAvg(mon,Infinity); rows+=`<tr class="now"><td>合計（入庫まで）</td><td>${yen(Math.round(tv))}</td><td>${cumDiff(tv,cumAvg(pmon,Infinity))}</td></tr>`;
     return `<div class="cumleg"><span><i class="lb"></i>この月度の平均</span>${pmon.length?`<span><i class="lp"></i>前の月度の平均</span>`:""}</div>`
       +cumSvg(bars,lines,X,"4時間ごとの売上の累計（1勤務あたりの平均）")
       +`<table class="cumtbl"><thead><tr><th>営業時間</th><th>1勤務の平均</th><th>前月度比</th></tr></thead><tbody>${rows}</tbody></table>`
-      +`<div class="src">この月度の${mon.length}勤務・前の月度の${pmon.length}勤務の平均（勤務中の勤務は入れていません）。</div>`;
+      +`<div class="src">この月度の${mon.length}勤務・前の月度の${pmon.length}勤務の平均（勤務中の勤務は入れていません）。最後の区切りは、この月度の平均の営業時間（${cumLen(X)}）までで、その棒は平均の合計です。</div>`;
   }
   // 月度の税抜営収（賞与の計算用）
   function periodNet(i){
