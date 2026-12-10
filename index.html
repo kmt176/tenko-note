@@ -438,6 +438,8 @@ select{width:100%;font:19px var(--sans);font-weight:700;padding:10px;border-radi
 .cumsvg{width:100%;height:auto;display:block;margin:6px 0 2px}
 .cumsvg .cg{stroke:var(--line);stroke-width:1}
 .cumsvg .ct{fill:var(--muted);font-size:11px}
+.cumsvg .ck{fill:var(--ink);font-size:10.5px;font-weight:600}
+.cumsvg .ck.est{fill:var(--muted);font-weight:400}
 .cumsvg .cb{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1}
 .cumsvg .cl{fill:none;stroke:var(--warn);stroke-width:3;stroke-linejoin:round}
 .cumsvg .cdot{fill:var(--warn)}
@@ -2019,7 +2021,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-10 09:14</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-10 09:50</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2353,24 +2355,46 @@ body.rtfull{overflow:hidden}
     // 「バックアップを開く」は、メニューのタブに切り替えてから、バックアップの画面を出す
     el.hidden=false; document.getElementById("saveErrBk").onclick=()=>{ el.hidden=true; showTab(2); showPage("bk"); window.scrollTo(0,0); }; document.getElementById("saveErrX").onclick=()=>{ el.hidden=true; }; }
   // スマホの中の使用量（設定の「バックアップ・機種変更」に出す）。文字の数×2バイトで数える
-  const LS_NAME=[[/^uriage\.v1$/,"売上の記録"],[/^tenko\.v2$/,"点呼の記録"],[/^izakayaMap\.v[34]$/,"飲み屋街のお店の控え"],[/^tenko\.(patrol|stand|rest2|yuryo)$/,"乗り場・取締りの地点の控え"],[/^tenko\.events$/,"イベントの控え"],[/^tenko\.anWx$/,"天気の控え"],[/^tenko\.dmLog$/,"需要予想の記録"]];
-  function lsUseShow(){ const el=document.getElementById("lsUse"); if(!el) return; let tot=0; const g={};
+  const LS_NAME=[[/^uriage\./,"売上の記録"],[/^tenko\.v2$/,"点呼の記録"],[/^izakayaMap\.v[34]$/,"飲み屋街のお店の控え"],[/^tenko\.(patrol|stand|rest2|yuryo)$/,"乗り場・取締りの地点の控え"],[/^tenko\.events$/,"イベントの控え"],[/^tenko\.anWx$/,"天気の控え"],[/^tenko\.dmLog$/,"需要予想の記録"]];
+  function lsUseShow(){ const el=document.getElementById("lsUse"); if(!el) return; let tot=0; const g={}, ot=[];
     try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i), v=localStorage.getItem(k)||"", n=(k.length+v.length)*2; tot+=n;
-        const nm=(LS_NAME.find(([re])=>re.test(k))||[0,"そのほか"])[1]; g[nm]=(g[nm]||0)+n; } }catch(e){ el.textContent="スマホの中の使用量：調べられませんでした"; return; }
+        const nm=(LS_NAME.find(([re])=>re.test(k))||[0,"そのほか"])[1]; g[nm]=(g[nm]||0)+n; if(nm==="そのほか") ot.push([k,n]); } }catch(e){ el.textContent="スマホの中の使用量：調べられませんでした"; return; }
     const mb=x=>(x/1048576).toFixed(x<104858?2:1);
-    el.innerHTML=`スマホの中の使用量：<b>約${mb(tot)}MB</b>（上限はおよそ5MB）${tot>4*1048576?`<br><b style="color:var(--bad)">⚠ 上限に近づいています。バックアップを作ってください</b>`:""}<br><small>多いもの：${Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${lsEsc(k)} ${mb(v)}MB`).join("、")}</small>`; }
+    el.innerHTML=`スマホの中の使用量：<b>約${mb(tot)}MB</b>（上限はおよそ5MB）${tot>4*1048576?`<br><b style="color:var(--bad)">⚠ 上限に近づいています。バックアップを作ってください</b>`:""}<br><small>多いもの：${Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${lsEsc(k)} ${mb(v)}MB`).join("、")}${ot.length?`<br>そのほかの中で多いもの（保存の名前）：${ot.sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`${lsEsc(k)} ${mb(v)}MB`).join("、")}`:""}</small>`; }
   { const bk=document.getElementById("bkBox"); if(bk) bk.addEventListener("toggle",()=>{ if(bk.open) lsUseShow(); }); setTimeout(lsUseShow,1500); }
+  // lz-string 1.5.0（MIT、pieroxy）：文字を詰めて小さくする部品。売上の記録の保存に使う（2026-12-10）
+  var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();
   const SKEY="uriage.v1";   // 売上（勤務ごと）。点呼と同じく、このスマホの中だけに保存
+  // ===== 売上の記録の保存（2026-12-10 本人指定：スマホの中の保存場所（約5MB）がいっぱいになったため）=====
+  // uriage.v1 には日ごとの記録（days）以外と _split:1 を、uriage.d.YYYY-MM にはその月の days を「LZ1:」＋縮めた文字で入れる。
+  // 保存のたびに縮めるのは、中身が変わった月だけ（全部を毎回縮めるとスマホで重いため）。前の形（uriage.v1 に全部）も読める
+  const SD_PRE="uriage.d.", SD_TAG="LZ1:", sdLast={}, sdBad=new Set();
+  const SD_CACHE=/^izakayaMap\.v[34]$/;   // いっぱいのとき先に消してよい控え（飲み屋街マップを開けば取り直せる）
   let recs=load(), pIdx=0, editId=null, delArmed=false, sales=loadSales();
-  function loadSales(){ try{ const v=JSON.parse(localStorage.getItem(SKEY)||"null"); if(v&&v.days) return v; }catch(e){} return {days:{}}; }
-  function saveSales(){ lsSave(SKEY,JSON.stringify(sales),"売上"); resetBackup(); if(typeof queueFlash==="function"&&sDay) queueFlash(sDay); }
+  function sdRead(raw){ const js=raw.indexOf(SD_TAG)===0?LZString.decompressFromUTF16(raw.slice(SD_TAG.length)):raw; const o=js?JSON.parse(js):null; if(!o||typeof o!=="object") throw new Error("bad"); return o; }
+  function loadSales(){ try{ const v=JSON.parse(localStorage.getItem(SKEY)||"null");
+      if(v&&v._split){ const days={}, keys=[]; for(let i=0;i<localStorage.length;i++){ const key=localStorage.key(i); if(key&&key.indexOf(SD_PRE)===0) keys.push(key); }
+        keys.sort().forEach(key=>{ const m=key.slice(SD_PRE.length); try{ const o=sdRead(localStorage.getItem(key)||""); Object.assign(days,o); sdLast[m]=JSON.stringify(o); }catch(e){ sdBad.add(m); } });   // 読めない月は書き換えない
+        delete v._split; v.days=days; return v; }
+      if(v&&v.days) return v; }catch(e){} return {days:{}}; }
+  function salesWrite(){
+    const by={}; Object.keys(sales.days).sort().forEach(k=>{ const m=String(k).slice(0,7); (by[m]=by[m]||{})[k]=sales.days[k]; });
+    const todo=Object.keys(by).map(m=>[m,JSON.stringify(by[m])]); Object.keys(sdLast).forEach(m=>{ if(!by[m]) todo.push([m,"{}"]); });   // 勤務を全部消した月は空にする
+    const main=JSON.stringify(Object.assign({},sales,{days:{},_split:1}));
+    const put=(k,v)=>{ try{ localStorage.setItem(k,v); return null; }catch(e){ return e||new Error("保存できません"); } };
+    const all=()=>{ for(const [m,js] of todo){ if(sdLast[m]===js||sdBad.has(m)) continue; const e=put(SD_PRE+m,SD_TAG+LZString.compressToUTF16(js)); if(e) return e; sdLast[m]=js; } return put(SKEY,main); };
+    let err=all();
+    if(err){ try{ for(let i=localStorage.length-1;i>=0;i--){ const k=localStorage.key(i); if(k&&SD_CACHE.test(k)) localStorage.removeItem(k); } }catch(e){} err=all(); }   // 取り直せる控えを消して、もう一度
+    if(err&&!put(SKEY,main)) err=all();   // 前の形（全部入り）が場所を取っているとき：先に小さい形に置き換えて場所を空け、残りの月を書く
+    if(err){ lsFail("売上",err); return false; } return true; }
+  function saveSales(){ salesWrite(); resetBackup(); if(typeof queueFlash==="function"&&sDay) queueFlash(sDay); }
 
   // 試作版は保存が空なら例のデータで始める。本番は空から始める
   function load(){ try{ const v=JSON.parse(localStorage.getItem(KEY)||"null"); if(Array.isArray(v)&&(PROD||v.length)) return v; }catch(e){} return PROD?[]:SAMPLE.map(r=>({...r})); }
   function save(){ lsSave(KEY,JSON.stringify(recs),"点呼の記録"); if(typeof queueShift==="function") queueShift(); }
   // 公休出勤（公出）の印は点呼時間の勤務に付ける（2026-10-21）。前に売上の勤務に付けた印は、点呼の勤務に移す
   { let moved=false; Object.keys(sales.days).forEach(k=>{ if(!sales.days[k].kode) return; const r=recs.find(x=>x.date===k); if(!r) return; r.kode=true; delete sales.days[k].kode; moved=true; });
-    if(moved){ lsSave(KEY,JSON.stringify(recs),"点呼の記録"); lsSave(SKEY,JSON.stringify(sales),"売上"); } }
+    if(moved){ lsSave(KEY,JSON.stringify(recs),"点呼の記録"); salesWrite(); } }
   const isKode=k=>{ const r=recs.find(x=>x.date===k); return !!((r&&r.kode)||(sales.days[k]&&sales.days[k].kode)); };
   // 有給（2026-11-26 本人指定）：点呼の記録（recs）には混ぜず sales.yukyu に持つ（拘束時間・休息・連勤・売上の回数などの計算を変えないため）
   //   days[日付]={src:"hand"|"sch", fix:{amt,n,at}}（fix＝月度が締まって決まった金額）、skip＝予定表の「有」を本人が取り消した日、start＝起算日、per＝年の付与回数
@@ -7034,7 +7058,8 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const xs=d.rides.filter(r=>!(isEv(r.kind)||r.kind==="B空転"||r.pay==="B空転"||r.on==null||!(+r.amt>0))).map(r=>[wk(r.on),(+r.amt)-(+r.etc||0)-appFee(r)]).sort((a,b)=>a[0]-b[0]);
     if(!xs.length) return null;
     const at=w=>xs.reduce((a,x)=>x[0]<=w?a+x[1]:a,0);
-    return {k,xs,end:Math.max(wk(to),xs[xs.length-1][0]),at,total:at(Infinity),live};
+    const clk=w=>{ let t=from+w; rs.forEach(([a,b])=>{ if(a<t) t+=b-a; }); return t; };   // 営業時間w分 → 時計の時刻（出庫日0時からの分）。休憩の分だけ後ろにずれる
+    return {k,xs,end:Math.max(wk(to),xs[xs.length-1][0]),at,total:at(Infinity),live,clk};
   }
   const cumAvg=(L,w)=>L&&L.length?L.reduce((a,c)=>a+c.at(w),0)/L.length:null;
   const cumAll=skip=>Object.keys(sales.days).filter(x=>x!==skip).sort().map(cumOf).filter(c=>c&&!c.live);
@@ -7042,13 +7067,15 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   const cumX=ends=>Math.min(DAY,Math.max(CUM_STEP,Math.ceil(Math.max(1,...ends)/CUM_STEP)*CUM_STEP));
   const cumSteps=c=>{ const p=[[0,0]]; let v=0; c.xs.forEach(([w,a])=>{ p.push([w,v]); v+=a; p.push([w,v]); }); p.push([c.end,v]); return p; };
   const cumAvgPts=(L,X)=>{ const p=[]; for(let w=0;w<=X;w+=15) p.push([w,cumAvg(L,w)]); return p; };
-  function cumSvg(bars,lines,X,label){
-    const W=340,H=176,L=40,R=10,T=10,B=22, ymax=Math.max(1,...bars.map(b=>b.v||0),...lines.flatMap(l=>l.pts.map(p=>p[1]||0)))*1.08;
+  function cumSvg(bars,lines,X,label,clk,reach){   // clk＝営業時間→時計の時刻（1勤務の画面だけ）、reach＝ここまでは実績（先は目安）
+    const W=340,H=clk?190:176,L=40,R=10,T=10,B=clk?36:22, ymax=Math.max(1,...bars.map(b=>b.v||0),...lines.flatMap(l=>l.pts.map(p=>p[1]||0)))*1.08;
     const sx=w=>L+(W-L-R)*Math.min(w,X)/X, sy=v=>T+(H-T-B)*(1-v/ymax), f=n=>n.toFixed(1);
     let s=`<svg class="cumsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">`;
     [0,0.5,1].forEach(q=>{ const v=ymax/1.08*q, y=f(sy(v)); s+=`<line class="cg" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="ct" x="${L-4}" y="${f(sy(v)+4)}" text-anchor="end">${q?cumMan(v):"0"}</text>`; });
     bars.forEach(b=>{ if(b.v==null||!(b.v>0)) return; const x0=sx(b.m-CUM_STEP)+3, x1=sx(b.m)-3; s+=`<rect class="cb" rx="3" x="${f(x0)}" y="${f(sy(b.v))}" width="${f(Math.max(1,x1-x0))}" height="${f(sy(0)-sy(b.v))}"/>`; });
-    s+=`<text class="ct" x="${L}" y="${H-6}" text-anchor="middle">0</text>`; for(let m=CUM_STEP;m<=X;m+=CUM_STEP) s+=`<text class="ct" x="${f(sx(m))}" y="${H-6}" text-anchor="${m===X?"end":"middle"}">${m/60}${m===X?"時間":""}</text>`;
+    const y1=clk?H-20:H-6;
+    s+=`<text class="ct" x="${L}" y="${y1}" text-anchor="middle">0</text>`; for(let m=CUM_STEP;m<=X;m+=CUM_STEP) s+=`<text class="ct" x="${f(sx(m))}" y="${y1}" text-anchor="${m===X?"end":"middle"}">${m/60}${m===X?"時間":""}</text>`;
+    if(clk) for(let m=0;m<=X;m+=CUM_STEP){ const t=clk(m), est=reach!=null&&m>reach; s+=`<text class="ct ck${est?" est":""}" x="${f(sx(m))}" y="${H-5}" text-anchor="${m===X?"end":"middle"}">${clock(((t%DAY)+DAY)%DAY)}</text>`; }
     lines.forEach(l=>{ const pts=l.pts.filter(p=>p[1]!=null); if(pts.length<2) return; s+=`<polyline class="${l.cls}" points="${pts.map(p=>f(sx(p[0]))+","+f(sy(p[1]))).join(" ")}"/>`;
       if(l.dot){ const p=pts[pts.length-1]; s+=`<circle class="cdot" r="4.5" cx="${f(sx(p[0]))}" cy="${f(sy(p[1]))}"/>`; } });
     return s+"</svg>";
@@ -7066,9 +7093,9 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     let rows=""; for(let m=CUM_STEP;m<=X;m+=CUM_STEP){ if(c.live&&c.end<m&&c.end>m-CUM_STEP) rows+=row(`今（${hm(c.end)}）`,c.end,"now"); rows+=row(`${m/60}時間まで`,m); }
     if(!c.live) rows+=row("合計（最後まで）",Infinity,"now");
     return `<div class="cumleg"><span><i class="lb"></i>月度の平均</span><span><i class="ll"></i>今回</span>${prev?`<span><i class="lp"></i>前回（${md(prev.k)}）</span>`:""}</div>`
-      +cumSvg(bars,lines,X,"4時間ごとの売上の累計")
+      +cumSvg(bars,lines,X,"4時間ごとの売上の累計",c.clk,c.live?c.end:null)
       +`<table class="cumtbl"><thead><tr><th>営業時間</th><th>今回</th><th>月度平均比</th><th>前回比</th><th>前月度比</th></tr></thead><tbody>${rows}</tbody></table>`
-      +`<div class="src">月度平均：この月度のほかの${mon.length}勤務。前回：${prev?md(prev.k)+"出庫":"なし"}。前月度：${pmon.length}勤務の平均。営業時間（休憩を除く）${hm(c.end)}${c.live?"（今まで）":""}。プラス（緑）は上回り、マイナス（赤）は下回り。</div>`;
+      +`<div class="src">目盛りの下の時刻は、この勤務の時計の時刻（出庫${clock(((c.clk(0)%DAY)+DAY)%DAY)}。休憩の分だけ後ろにずれます${c.live?"。薄い色の時刻は、この先休憩をとらない場合の目安":""}）。月度平均：この月度のほかの${mon.length}勤務。前回：${prev?md(prev.k)+"出庫":"なし"}。前月度：${pmon.length}勤務の平均。営業時間（休憩を除く）${hm(c.end)}${c.live?"（今まで）":""}。プラス（緑）は上回り、マイナス（赤）は下回り。</div>`;
   }
   // 月度の画面
   function cumMonthHtml(pi){
@@ -8865,7 +8892,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   function trkWant(){ try{ if(!isAdmin()||!navigator.geolocation) return null; const k=shiftNow(); if(!k) return null; const d=sales.days[k]; if(!d||!d.rides) return null;
       const o=d.rides.find(r=>r.kind==="出庫"&&r.on!=null); if(!o||d.rides.some(r=>r.kind==="入庫"&&r.on!=null)) return null;
       const m=nowMin(k); return m>=o.on-1&&m<=o.on+anC("rtRec")*60?k:null; }catch(e){ return null; } }
-  function trkFlush(){ if(!trkDirty) return; trkDirty=0; trkSaveT=Date.now(); lsSave(SKEY,JSON.stringify(sales),"売上"); }
+  function trkFlush(){ if(!trkDirty) return; trkDirty=0; trkSaveT=Date.now(); salesWrite(); }
   function trkPos(pos){ const k=trkWant(); if(!k){ trkTick(); return; } if(!(pos.coords.accuracy<=200)) return;
     const d=sales.days[k], p=[+pos.coords.latitude.toFixed(5),+pos.coords.longitude.toFixed(5),Math.round(nowMin(k))], a=d.trk||(d.trk=[]), l=a[a.length-1];
     if(l){ const dt=p[2]-l[2], dm=distM([l[0],l[1]],[p[0],p[1]]); if(dt<1) return; if(dm<80&&dt<5) return; if(dm/(dt*60)*3.6>150) return; }
@@ -10357,7 +10384,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 保存したデータをスマホが勝手に消さないよう依頼する（対応していない機種では何もしない）
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   // 計算の自動試験の入口（tests	est_calc.py が使う）。このパソコンで試すとき（localhost）だけ出し、公開のページでは出さない（2026-11-10）
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null};
   renderLinks();
   if(PROD) $("lResult").innerHTML=`<div class="geo">目的地を入れて「時間を調べる」を押すと、行きと帰り（高速・一般道）の時間と、業務後点呼の期限に間に合うかをここに出します。${cfg.pass?"":"<br>はじめに、下の「仲間用の合言葉」で合言葉を入れてください。"}</div>`;
   else showDemo();
