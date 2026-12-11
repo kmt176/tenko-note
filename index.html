@@ -762,6 +762,8 @@ body.rtfull{overflow:hidden}
 .rbscale span{position:absolute;transform:translateX(-50%);white-space:nowrap}.rbscale span:first-child{transform:none}.rbscale span:last-child{transform:translateX(-100%)}
 .restbar .rbnote{font-size:13px;color:var(--muted)}
 .restbar summary .rbh{display:inline-flex;width:calc(100% - 1.2em);vertical-align:top;flex-wrap:wrap}
+.restbar .rbtot{display:block;flex-basis:100%;font-size:14.5px;margin-top:2px}.restbar .rbtot.ok{color:#2C7A4B}.restbar .rbtot.ng b{color:#C62828}
+.patrolbanner.kybanner{background:#C62828;color:#fff;border-color:#8E1B1B;z-index:1999}.kybanner button{color:#fff!important}#kyBanner{min-height:50vh;min-height:50dvh;align-items:center}#kyBannerClose{align-self:flex-start;font-size:34px!important}#kyBannerText{display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0;flex:1;text-align:center}#kyBannerText .ky1{font-size:clamp(30px,9.4vw,60px);font-weight:900;line-height:1.15;white-space:nowrap}#kyBannerText .ky0{font-size:clamp(44px,13vw,72px);line-height:1}#kyBannerText .ky2{font-size:clamp(26px,7.5vw,40px);font-weight:900;line-height:1.25}#kyBannerText .ky3{font-size:clamp(17px,4.6vw,22px);font-weight:700}
 .restbar.y{border-color:#E8B800;border-width:2px}.restbar.o{border-color:#E07B00;border-width:2px}.restbar.r{border-color:#D23C2F;border-width:2.5px}
 .rbover{color:#D23C2F}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .rbover{color:#FF8A80}}
@@ -853,6 +855,7 @@ body.rtfull{overflow:hidden}
 <div id="wbBanner" class="patrolbanner wbbanner" hidden role="status"><span id="wbBannerText" style="flex:1;min-width:0;font-size:17px;font-weight:700;line-height:1.5"></span><button type="button" id="wbBannerClose" aria-label="閉じる">×</button></div>
 <div id="crBanner" class="patrolbanner acbanner2" hidden role="status"><span id="crBannerText" style="flex:1;min-width:0;font-size:17px;font-weight:700;line-height:1.5"></span><button type="button" id="crBannerClose" aria-label="閉じる">×</button></div>
 <div id="acBanner" class="patrolbanner acbanner" hidden role="status"><span id="acBannerText"></span><button type="button" id="acBannerClose" aria-label="閉じる">×</button></div>
+<div id="kyBanner" class="patrolbanner kybanner" hidden role="alert"><span id="kyBannerText"></span><button type="button" id="kyBannerClose" aria-label="閉じる">×</button></div>
 <div id="restBanner" class="patrolbanner restbanner" hidden role="alert"><span id="restBannerText"></span><button type="button" id="restBannerClose" aria-label="閉じる">×</button></div>
 <div id="standBanner" class="patrolbanner standbanner" hidden role="status"><span id="standBannerText"></span><button type="button" id="standBannerClose" aria-label="閉じる">×</button></div>
 <div id="yuryoBanner" class="patrolbanner standbanner" hidden role="status"><span id="yuryoBannerText"></span><button type="button" id="yuryoBannerClose" aria-label="閉じる">×</button></div>
@@ -2020,7 +2023,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-10 10:39</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-11 17:35</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2317,7 +2320,7 @@ body.rtfull{overflow:hidden}
   // 画面に出す決済の名前。保存する値は「A:GOPAY」のまま（過去の記録・計算・日報の取り込みと合わせるため）
   // 2026-11-21 本人指定：Aを2つに分けた。A:GOPAY＝GO Pay（アプリ決済・手配料なし・初期値）、A:QR＝社内のネット/QR決済（手配料200円あり）。日報の記号はどちらも「ﾈ」。納金ではどちらも③その他未収
   const payLabel=p=>p==="A:GOPAY"?"A:GO Pay":p==="A:QR"?"A:ネット/QR":p;
-  const CAR_BASE={kinds:ALL_KINDS,pays:ALL_PAYS,appFee:200,thanks:true,rz:true,rzMustAm:90,rzMustPm:120,rzRules:null,tax:0.9,pay:0.62,bonus:0.1,maxKm:362,nokin:"10:30",kiko:"10:10",rep:21,margin:30,stay:3,viaMin:5,vias:DEFAULT_VIAS};
+  const CAR_BASE={kinds:ALL_KINDS,pays:ALL_PAYS,appFee:200,thanks:true,rz:true,rzMustAm:90,rzMustPm:120,rzRules:null,tax:0.9,pay:0.62,bonus:0.1,maxKm:362,nokin:"10:30",kiko:"10:10",rep:21,kyGoal:130,margin:30,stay:3,viaMin:5,vias:DEFAULT_VIAS};
   // アルファードはGO専用：内容は配車だけ、決済はGO Payだけ、アプリ手配料なし、連続配車なし、給与の率0.44（ユーザーの比較表）
   const CAR_DEF={jpn:Object.assign({},CAR_BASE,{name:"JPNタクシー"}),alp:Object.assign({},CAR_BASE,{name:"アルファード（GO PREMIUM）",kinds:["配車"],pays:["A:GOPAY"],appFee:0,thanks:false,rz:false,pay:0.44})};
   const CAR_TYPES=["jpn","alp"];
@@ -3044,7 +3047,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   function fillCarSel(){ $("carSel").innerHTML=CAR_TYPES.map(t=>`<option value="${t}">${escC(carOf(t).name)}</option>`).join(""); $("carSel").value=carType; }
   fillCarSel(); $("carSel").addEventListener("change",()=>setCar($("carSel").value));
   // 画面に出す機能（個人のオン・オフ）。車種で使わない機能は、ここにも出さない
-  const OFF_ITEMS=[["rz","連続配車（ボタン・コアタイムのボタン・連続配車の画面）",()=>carOf(carType).rz],["rzweek","連続配車の週の目標（出庫〜入庫の60%など。月によって使わないときは外す）",()=>carOf(carType).rz],["thanks","サンキューチケットのチェック",()=>carOf(carType).thanks],["inhouse","社内決済のチェック（アプリ手配料は今まで通り自動で数えます）",()=>carOf(carType).appFee>0],["hw","走行距離（高速道路の距離控除）",()=>true],["route","走行ルート（Googleマップのタイムライン）",()=>true],["taxi","専用乗り場の不足のお知らせ（画面上の帯）",()=>true],["trainban","電車が止まったときのお知らせ（画面上の薄いピンクの帯）",()=>true],["trainsound","電車のお知らせの音（iPhoneはマナーモードのときは鳴りません）",()=>true],["wake","アプリを開いている間は画面を消さない（電池を少し多く使います）",()=>true],["patrol","取締りの場所に近づいたら、音（ピーポーン）と黄色の帯で知らせる（アプリを開いている間だけ。位置を見続けるので電池を多めに使います）",()=>true],["stand","日交乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>true],["yuryo","優良乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>true],["rest2","駐車禁止ポイント（クレーム発生）に近づいたら・エリアに入ったら、音（ビー・ビー・ビー）とオレンジの帯で知らせる",()=>true],["buttons","乗車・降車などのボタン（日報の取り込みだけで記録する人向け。「会社を出た時間」のボタンは残ります。仕様上おすすめしません：乗車の位置、連続配車の時間などが記録されなくなります）",()=>true],["sv","接遇チェック",()=>true],["restbar","休憩までの時間のバー",()=>true]];
+  const OFF_ITEMS=[["rz","連続配車（ボタン・コアタイムのボタン・連続配車の画面）",()=>carOf(carType).rz],["rzweek","連続配車の週の目標（出庫〜入庫の60%など。月によって使わないときは外す）",()=>carOf(carType).rz],["thanks","サンキューチケットのチェック",()=>carOf(carType).thanks],["inhouse","社内決済のチェック（アプリ手配料は今まで通り自動で数えます）",()=>carOf(carType).appFee>0],["hw","走行距離（高速道路の距離控除）",()=>true],["route","走行ルート（Googleマップのタイムライン）",()=>true],["taxi","専用乗り場の不足のお知らせ（画面上の帯）",()=>true],["trainban","電車が止まったときのお知らせ（画面上の薄いピンクの帯）",()=>true],["trainsound","電車のお知らせの音（iPhoneはマナーモードのときは鳴りません）",()=>true],["wake","アプリを開いている間は画面を消さない（電池を少し多く使います）",()=>true],["patrol","取締りの場所に近づいたら、音（ピーポーン）と黄色の帯で知らせる（アプリを開いている間だけ。位置を見続けるので電池を多めに使います）",()=>true],["stand","日交乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>true],["yuryo","優良乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>true],["rest2","駐車禁止ポイント（クレーム発生）に近づいたら・エリアに入ったら、音（ビー・ビー・ビー）とオレンジの帯で知らせる",()=>true],["buttons","乗車・降車などのボタン（日報の取り込みだけで記録する人向け。「会社を出た時間」のボタンは残ります。仕様上おすすめしません：乗車の位置、連続配車の時間などが記録されなくなります）",()=>true],["sv","接遇チェック",()=>true],["restbar","休憩までの時間のバー",()=>true],["kyban","休憩の合計が足りないときの赤い帯と音（隔日勤務・帰庫の目安の2時間前から）",()=>true]];
   function renderOffBox(){ const el=$("offBox"); if(!el) return;
     el.innerHTML=OFF_ITEMS.filter(([,,ok])=>ok()).map(([k,label])=>{ const lk=k==="rzweek"&&adminLock.rzweek; return `<label class="check"><input type="checkbox" data-off="${k}" ${offCfg[k]?"":"checked"}${lk?" disabled":""}>${escC(label)}${lk?`<br><small style="color:var(--warn)">管理者が全員「使わない」にしています</small>`:""}</label>`; }).join("");
     el.querySelectorAll("[data-off]").forEach(b=>b.onchange=()=>{ if(b.checked) delete offCfg[b.dataset.off]; else offCfg[b.dataset.off]=true;
@@ -3134,7 +3137,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   const CAR_ITEMS=[["#","乗車"],["kinds","選べる内容","multi",ALL_KINDS],["pays","選べる決済（1つだけなら選ぶ欄を出さない）","multi",ALL_PAYS],["appFee","アプリ手配料（社内決済・円、0＝使わない）","num"],["thanks","サンキューチケットのチェックを使う","bool"],
     ["#","連続配車"],["rz","連続配車のボタン・画面を使う","bool"],["rzMustAm","1乗務の必須・コアタイム朝（6〜10時・分）","num"],["rzMustPm","1乗務の必須・コアタイム夕方（16〜20時・分）","num"],["rzRules","週の目標（1行に「開始の月曜 しかた %」。しかたは 出庫〜入庫 か 8〜10時）","rules"],
     ["#","売上"],["tax","税抜の掛け率","num"],["pay","給与の率","num"],["bonus","賞与積立（%）","pct"],["maxKm","走行距離の上限（km）","num"],
-    ["#","点呼・納金"],["nokin","納金〆","time"],["kiko","帰庫の目安","time"],["rep","報告書が要る拘束時間（時間）","num"],
+    ["#","点呼・納金"],["nokin","納金〆","time"],["kiko","帰庫の目安","time"],["kyGoal","休憩の合計の目安（隔日勤務・分。130＝2時間10分）","num"],["rep","報告書が要る拘束時間（時間）","num"],
     ["#","ロング判定の初期値"],["margin","余裕（分）","num"],["stay","目的地での降車（分）","num"],["viaMin","給油（分）","num"],["vias","給油所（1行に1か所）","lines"]];
   const rulesTxt=rs=>(rs||[]).map(r=>`${r.from} ${r.type==="am"?"8〜10時":"出庫〜入庫"} ${r.pct}`).join("\n");
   function drawCars(cars){
@@ -6581,14 +6584,39 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const until=cur?Math.max(base,cur.on):now, el=Math.max(0,until-base);
     return {el,base,dead:base+REST_LIM,cur:cur?{on:cur.on,min:Math.max(0,now-cur.on)}:null};
   }
+  // 休憩の合計（2026-12-11 本人指定）：隔日勤務で、休憩ボタンで記録している人だけ。目安は2時間10分（管理者の設定 kyGoal）。
+  // 帰庫の予定（帰庫の目安と予定の業務後点呼の早いほう）の2時間前を過ぎても足りなければ、画面の上に赤い帯と音1回。日報の写真だけの人（ボタンを外した人・かんたん入力）は出さない
+  const kyGoal=()=>+car().kyGoal>0?+car().kyGoal:130;
+  function kyState(k){
+    const d=k&&sales.days[k]; if(!d||!d.rides||d.mode==="simple"||offCfg.buttons) return null;
+    const c=calc().find(c=>c.ok&&c.r.date===k); if(!c||c.nik) return null;
+    if(!d.rides.some(r=>r.kind==="出庫"&&r.on!=null)||d.rides.some(r=>r.kind==="入庫"&&r.on!=null)) return null;
+    const now=nowMin(k), tot=restAct(k)||0, goal=kyGoal(), left=Math.max(0,goal-tot);
+    const cur=d.rides.some(r=>r.kind==="休憩"&&r.on!=null&&r.off==null&&r.on<=now);
+    const end=Math.min(DAY+KIKO,c.end-dayNo(k)*DAY);   // 帰りの予定：帰庫の目安と予定の業務後点呼の、早いほう
+    return {tot,goal,left,cur,now,until:now+left,end,alertAt:end-120};
+  }
+  const kyLine=s=>s.left<=0?`<span class="rbtot ok">今日の休憩 合計 <b class="num">${hmj(s.tot)}</b>（${hmj(s.goal)}になりました）</span>`
+    :`<span class="rbtot ng">今日の休憩 合計 <b class="num">${hmj(s.tot)}</b>（${hmj(s.goal)}まで あと <b class="num">${hmj(s.left)}</b>${s.cur?`・${clock(((s.until%DAY)+DAY)%DAY)}まで`:""}）</span>`;
+  let kyHideUntil=0;
+  function kyCheck(){
+    const el=$("kyBanner"); if(!el) return;
+    const k=shiftNow(), s=offCfg.kyban||!k?null:kyState(k);
+    if(!s||s.left<=0||s.now<s.alertAt||Date.now()<kyHideUntil){ el.hidden=true; return; }
+    $("kyBannerText").innerHTML=`<span class="ky0">⚠️</span><span class="ky1">休憩が必要です</span><span class="ky2">今日の休憩 ${hmj(s.tot)}<br>あと ${hmj(s.left)}${s.cur?`<br>${clock(((s.until%DAY)+DAY)%DAY)} まで休憩`:""}</span><span class="ky3">目安 ${hmj(s.goal)}</span><span class="ky3">帰庫の予定 ${clock(((s.end%DAY)+DAY)%DAY)} の2時間前を過ぎました</span>`;
+    const was=el.hidden; el.hidden=false;
+    if(was){ let done=""; try{ done=localStorage.getItem("tenko.kyChime")||""; }catch(e){}
+      if(done!==k){ try{ localStorage.setItem("tenko.kyChime",k); }catch(e){} geoChime("pipo"); } }
+  }
   function renderRestBar(){
+    kyCheck();
     const el=$("restBar"); if(!el) return;
     const k=shiftNow(), r=offCfg.restbar||!k||sDay!==k?null:restState(k); if(!r){ el.hidden=true; return; }
     const lv=r.el>=210?"r":r.el>=180?"o":r.el>=120?"y":"", left=REST_LIM-r.el, pc=Math.min(100,r.el/240*100);
     const tk=m=>`<i class="rbtick" style="left:${m/240*100}%"></i>`;
     el.className="restbar"+(lv?" "+lv:""); el.hidden=false;
     $("restSum").innerHTML=`<span class="rbh"><span>☕ ${r.cur?`<b>休憩中</b>（${r.cur.min}分${r.cur.min<REST_MIN?`・あと${REST_MIN-r.cur.min}分で${REST_MIN}分`:`・${REST_MIN}分になりました`}）`:`休憩なしで <b class="num">${hm(r.el)}</b>`}</span>
-      <span>${left>=0?`あと <b class="num">${hm(left)}</b>（${clock(((r.dead%DAY)+DAY)%DAY)}まで）`:`<b class="rbover">4時間をこえています</b>`}</span></span>`;
+      <span>${left>=0?`あと <b class="num">${hm(left)}</b>（${clock(((r.dead%DAY)+DAY)%DAY)}まで）`:`<b class="rbover">4時間をこえています</b>`}</span>${(s=>s?kyLine(s):"")(kyState(k))}</span>`;
     $("restBody").innerHTML=`<div class="rbtrack" role="img" aria-label="休憩なしの時間 ${hm(r.el)}（4時間まで）"><div class="rbfill ${lv}" style="width:${pc}%"></div>${tk(120)}${tk(180)}${tk(210)}</div>
       <div class="rbscale"><span style="left:0">0</span><span style="left:50%">2時間</span><span style="left:75%">3時間</span><span style="left:100%">4時間</span></div>
       <div class="rbnote">4時間以内（3時間59分まで）に、10分以上の休憩を1回。記録のずれ（1分）を見て、${REST_MIN}分以上の休憩で数え直します</div>`;
@@ -9607,7 +9635,9 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   $("sPrev").onclick=()=>moveDay(-1); $("sNext").onclick=()=>moveDay(1);
   // 乗車中は、経過時間の表示を1分ごとに更新する
   setInterval(()=>{ if(!$("tabSales").hidden&&!$("sDayView").hidden&&$("rSheet").hidden) renderSales(); },60000);
-  setInterval(()=>{ if(!$("tabSales").hidden) renderRestBar(); },30000);   // 休憩までの時間のバーは、月度の集計や営業分析を見ているときも動かす
+  setInterval(()=>{ if(!$("tabSales").hidden) renderRestBar(); },30000);
+  $("kyBannerClose").onclick=()=>{ kyHideUntil=Date.now()+10*60e3; $("kyBanner").hidden=true; };   // ×で10分だけ消す（足りないままなら、また出る）
+  setInterval(kyCheck,30000); setTimeout(kyCheck,1500);   // 休憩までの時間のバーは、月度の集計や営業分析を見ているときも動かす
   // 連続配車の浮かせたボタンは、どのタブを見ていてもコアタイムの出入りに合わせて1分ごとに出し引きする
   setInterval(renderRzFloat,60000);
   renderRzFloat();
@@ -10388,7 +10418,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 保存したデータをスマホが勝手に消さないよう依頼する（対応していない機種では何もしない）
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   // 計算の自動試験の入口（tests	est_calc.py が使う）。このパソコンで試すとき（localhost）だけ出し、公開のページでは出さない（2026-11-10）
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null};
   renderLinks();
   if(PROD) $("lResult").innerHTML=`<div class="geo">目的地を入れて「時間を調べる」を押すと、行きと帰り（高速・一般道）の時間と、業務後点呼の期限に間に合うかをここに出します。${cfg.pass?"":"<br>はじめに、下の「仲間用の合言葉」で合言葉を入れてください。"}</div>`;
   else showDemo();
