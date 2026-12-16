@@ -762,6 +762,7 @@ body.rtfull{overflow:hidden}
 .rbscale span{position:absolute;transform:translateX(-50%);white-space:nowrap}.rbscale span:first-child{transform:none}.rbscale span:last-child{transform:translateX(-100%)}
 .restbar .rbnote{font-size:13px;color:var(--muted)}
 .restbar summary .rbh{display:inline-flex;width:calc(100% - 1.2em);vertical-align:top;flex-wrap:wrap}
+.icmp{border:2px solid var(--accent);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--surface)}.icmph{font-size:17px;font-weight:800;margin-bottom:6px}.icmpr{display:grid;grid-template-columns:6.5em 1fr;gap:8px;font-size:17px;line-height:1.45;padding:3px 0;border-top:1px solid var(--line)}.icmpr>span:first-child{color:var(--muted);font-size:15px}.icmp .src{margin-top:6px}.icmp.bad{border-color:var(--bad)}.icmpw{margin:0 0 8px;padding-left:1.2em;color:var(--bad);font-weight:700;font-size:15.5px}.icmpy{white-space:nowrap}
 .restbar .rbtot{display:block;flex-basis:100%;font-size:14.5px;margin-top:2px}.restbar .rbtot.ok{color:#2C7A4B}.restbar .rbtot.ng b{color:#C62828}
 .patrolbanner.kybanner{background:#C62828;color:#fff;border-color:#8E1B1B;z-index:1999}.kybanner button{color:#fff!important}#kyBanner{min-height:50vh;min-height:50dvh;align-items:center}#kyBannerClose{align-self:flex-start;font-size:34px!important}#kyBannerText{display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0;flex:1;text-align:center}#kyBannerText .ky1{font-size:clamp(30px,9.4vw,60px);font-weight:900;line-height:1.15;white-space:nowrap}#kyBannerText .ky0{font-size:clamp(44px,13vw,72px);line-height:1}#kyBannerText .ky2{font-size:clamp(26px,7.5vw,40px);font-weight:900;line-height:1.25}#kyBannerText .ky3{font-size:clamp(17px,4.6vw,22px);font-weight:700}
 .restbar.y{border-color:#E8B800;border-width:2px}.restbar.o{border-color:#E07B00;border-width:2px}.restbar.r{border-color:#D23C2F;border-width:2.5px}
@@ -2023,7 +2024,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-11 17:35</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-16 14:24</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -9350,6 +9351,31 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
       return `<div class="histe"><b>${ts}</b><small>（${e.mode==="merge"?"突き合わせ":e.mode==="replace"?"置き換え":esc(e.mode)}）</small><ul>${e.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>`;
     }).join("");
   }
+  // 取り込みの自動の確かめ（2026-12-16 本人指定）：おかしいところがあるときだけ、理由と「手元の日報と見比べる」枠を出す。正常なときは何も出さない。
+  //  ①売上の画面で開いている日と、文の出庫日がちがう → 止める（「このまま取り込む」にチェックしたら取り込める）
+  //  ②文の出庫・入庫の時刻が、点呼時間の業務前点呼・業務後点呼から1時間以上離れている ③メーター照合NG
+  //  ※日付も時刻も合っていて中の乗車だけ別の勤務（2026-10-10の例）は、自動では見分けられない
+  function iCmpWarn(p,st){
+    const ev=k=>p.rides.find(r=>r.kind===k&&r.on!=null), out=ev("出庫"), inn=ev("入庫"), ws=[]; let stop=false;
+    if(sDay&&sDay!==p.date){ ws.push(`売上の画面で開いている日（${md(sDay)}）と、文の出庫日（${md(p.date)}）がちがいます`); stop=true; }
+    const rc=recs.find(r=>r.date===p.date), near=(a,b)=>{ const d=((a-b)%DAY+DAY+DAY/2)%DAY-DAY/2; return Math.abs(d)<60; };
+    const b=rc&&toMin(rc.ab||rc.pb), a=rc&&toMin(rc.aa||rc.pa);
+    if(out&&b!=null&&!near(out.on,b)) ws.push(`文の出庫（${tm(out.on)}）が、業務前点呼（${clock(b)}）から1時間以上離れています`);
+    if(inn&&a!=null&&!near(inn.on,a)) ws.push(`文の入庫（${tm(inn.on)}）が、業務後点呼（${clock(a)}）から1時間以上離れています`);
+    if(st.total!=null&&!st.meterOk) ws.push("メーター照合がNGです（下を見てください）");
+    if(!ws.length) return {html:"",stop:false};
+    const rs=p.rides.filter(r=>!isEv(r.kind)&&r.kind!=="CAN"&&r.kind!=="B空転"&&r.pay!=="B空転"&&r.on!=null&&+r.amt>0);
+    const yenOf=r=>yen(r.fare!=null?r.fare:r.amt)+"円";
+    const ride=r=>r?`<b class="num">${tm(r.on)}</b> ${esc(r.onAddr||"（乗車地なし）")} <b class="num icmpy">${yenOf(r)}</b>`:"なし";
+    return {stop,html:`<div class="icmp bad"><div class="icmph">⚠️ 確かめてください</div><ul class="icmpw">${ws.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>
+      <div class="icmpr"><span>出庫日</span><b>${md(p.date)}（${dow(p.date)}）</b></div>
+      <div class="icmpr"><span>出庫</span><b class="num">${out?tm(out.on):"なし"}</b></div>
+      <div class="icmpr"><span>1回目の乗車</span><span>${ride(rs[0])}</span></div>
+      <div class="icmpr"><span>最後の乗車</span><span>${ride(rs[rs.length-1])}</span></div>
+      <div class="icmpr"><span>入庫</span><b class="num">${inn?tm(inn.on):"なし"}</b></div>
+      <div class="src">手元の日報と見比べてください（金額は日報の「合計金額」の欄）。別の日の日報から作った文なら、取り込まずに作り直してください</div>
+      ${stop?`<label class="check"><input type="checkbox" id="iForce">文の出庫日（${md(p.date)}）のまま取り込む</label>`:""}</div>`};
+  }
   $("iCheck").onclick=()=>{
     const blocks=splitDays($("iText").value); multi=null;
     if(blocks.length>1){
@@ -9371,13 +9397,15 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     if(p.kotekiOnly){ $("iResult").innerHTML=`<b>${md(p.date)}（${dow(p.date)}）出庫</b>：${kotekiSum(p)} を入れます（ほかの記録は変わりません）`; $("iGoRow").hidden=false; return; }
     const d={mode:"detail",rides:p.rides,simple:{},check:p.check}, s=dayCalc(d), st=settle(d,s), ex=sales.days[p.date];
     const exists=dayHas(ex);
-    $("iResult").innerHTML=`<b>${md(p.date)}（${dow(p.date)}）出庫</b>：${s.count}回・記録の合計 ${yen(s.total)}円・総営収 ${st.total!=null?yen(st.total)+"円":"なし"}<br>
+    const cw=iCmpWarn(p,st);
+    $("iResult").innerHTML=cw.html+`<b>${md(p.date)}（${dow(p.date)}）出庫</b>：${s.count}回・記録の合計 ${yen(s.total)}円・総営収 ${st.total!=null?yen(st.total)+"円":"なし"}<br>
       ${st.total==null?"":st.meterOk?`<span class="pill ok">メーター照合 OK</span>`:`<span class="pill bad">メーター照合 NG（差 ${yen(s.total-st.meterCalc)}円）：読み取りを確かめてください</span>${!st.etcSelf&&st.etc?`<br><small class="err">ETC自己負担が0のままになっていませんか？</small>`:""}`}
       ${st.nokin!=null?`<br>納金 ${yen(st.nokin)}円${st.genOk===false?`（日報の現収と合いません）`:""}`:""}
       ${exists?`<div class="grp" style="margin-top:6px"><b>この日にはもう記録があります（乗車 ${ex.rides.filter(r=>!isEv(r.kind)).length}件）。取り込み方を選んでください。</b>
         <label class="check"><input type="radio" name="iMode" value="merge" checked>突き合わせる（おすすめ）<br><small>時刻の近い乗車を組み合わせ、金額・決済などは日報に合わせて、ボタンで記録した位置と天気は残します。押し忘れた乗車は日報から足します</small></label>
         <label class="check"><input type="radio" name="iMode" value="replace">置き換える<br><small>この日の乗車の記録を、日報の内容にまるごと置き換えます</small></label></div>`:""}`;
-    $("iGoRow").hidden=false;
+    $("iGoRow").hidden=cw.stop;
+    if(cw.stop) $("iForce").onchange=e=>{ $("iGoRow").hidden=!e.target.checked; };
   };
   $("iGo").onclick=()=>{
     if(multi){
