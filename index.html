@@ -615,7 +615,7 @@ body.rtfull{overflow:hidden}
 #speedBannerText .sp2{font-size:34px;font-weight:900;line-height:1.1;word-break:break-all}
 #speedBannerText .sp3{font-size:18px;font-weight:800}
 #speedBannerClose{font-size:30px!important;padding:0 4px!important}.acbanner{background:#FDE2E4;color:#7A0019;border-bottom-color:#E8949C}.acbanner button{color:#7A0019!important}#acBannerText{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}#acBannerText .ac1{font-size:24px;font-weight:900}#acBannerText .ac2{font-size:16px;font-weight:700}
- .ksitem{border-left:5px solid #C62828;padding:6px 8px;margin:6px 0;background:rgba(198,40,40,.06);border-radius:6px}.ksitem b{font-size:16px}.ksitem .ksw{font-size:14px}.ksitem.now{background:rgba(198,40,40,.14)}
+ .ksitem{border-left:5px solid #C62828;padding:6px 8px;margin:6px 0;background:rgba(198,40,40,.06);border-radius:6px}.ksitem b{font-size:16px}.ksitem .ksw{font-size:14px}.ksitem.now{background:rgba(198,40,40,.14)}.ksitem.auto{border-left-color:#E07B00;background:rgba(224,123,0,.07)}.ksitem .kssrc{font-size:12.5px;font-weight:700;color:#A35400;white-space:nowrap}.ksurl{word-break:break-all;overflow-wrap:anywhere}.ksitem a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}.ksh{font-size:14px;font-weight:800;margin:12px 0 2px}
 .ksdraw{outline:4px solid #C62828;outline-offset:-4px}.patrolbanner.ksbanner{background:#FFE4E1;color:#7F0000;border-bottom-color:#E57373}.ksbanner button{color:#7F0000!important}
 .acleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--muted);margin-top:6px}.acleg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:3px;border:1px solid #fff}
 .restbanner{background:#FFE2C7;color:#7A3B00;border-bottom-color:#F0A35E}.restbanner button{color:#7A3B00!important}
@@ -1607,7 +1607,7 @@ body.rtfull{overflow:hidden}
           </div>
         </div>
         <div class="btnrow"><button type="button" class="btn" id="ksTestBan">🔔 出庫の知らせをテスト表示</button></div>
-        <div class="src">警視庁などが公開している予定を見て、管理者が手で登録しています（自動では取り込めません）。日時・区間は変わることがあるので、当日の発表も確かめてください。出庫のとき、その日に規制があれば一度だけ知らせます。</div>
+        <div class="src">赤い線の規制は、警視庁などが公開している予定を見て、管理者が手で登録しています。そのほかに、<b>警視庁のお知らせから交通規制を自動で拾って</b>並べています（6時間に1回。日時と場所はお知らせの文章から自動で読んだもので、読めないときは空けています。地図の線は自動では引きません）。日時・区間は変わることがあるので、警視庁のページと当日の発表も確かめてください。出庫のとき、その日に規制があれば一度だけ知らせます。<br>自動で見に行くところ：<br>・警視庁 新着情報（RSS） <span class="ksurl">https://www.keishicho.metro.tokyo.lg.jp/rss_news.xml</span><br>・警視庁 行事・イベント等に伴う交通規制 <span class="ksurl">https://www.keishicho.metro.tokyo.lg.jp/kotsu/doro/regulation/index.html</span><br>使っていないところ：<br>・JARTIC（日本道路交通情報センター）オープンデータ <span class="ksurl">https://www.jartic.or.jp/service/opendata/</span> （月1回の更新で、イベントの規制の予告が入っているか分からず、サイトの約束で無断の転載が禁止されているため）<br>警察署だけのページに載る規制（六本木など）は、拾えないことがあります。</div>
       </details>
       <div id="ptMapWrap" class="mapwrap">
         <div id="ptMap" class="bigmap" style="height:420px;border-radius:10px;border:1px solid var(--line)"></div>
@@ -2024,7 +2024,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-17 09:12</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-17 10:26</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -10267,7 +10267,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     const c=d.c.slice().sort((a,b)=>acN(b)-acN(a))[0]; acShow(c,acN(c),80,true); window.scrollTo(0,0); };
   if(acCfg.near) setTimeout(acLoad,5000);
   // ===== 大規模な交通規制（2026-11-18 本人指定）。サーバーの kiseiGet。登録・直すのは管理者（op kiseiSave）。取締りの地図に赤い線 =====
-  var ksItems=null, ksAt=0, ksWhen="today", ksLy=null, ksEdit=null, ksDrawOn=false, ksCur=[], ksPrev=null;
+  var ksAuto=[], ksItems=null, ksAt=0, ksWhen="today", ksLy=null, ksEdit=null, ksDrawOn=false, ksCur=[], ksPrev=null;
   try{ ksWhen=localStorage.getItem("tenko.ksWhen")||"today"; }catch(e){}
   let ksOnMap=true; try{ ksOnMap=localStorage.getItem("tenko.ksOn")!=="0"; }catch(e){}
   const ksYmd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -10281,18 +10281,23 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   async function ksLoad(force){
     $("ksAdm").hidden=!isAdmin(); ksUi();
     if(ksItems&&!force&&Date.now()-ksAt<5*60e3){ ksDrawAll(); return ksItems; }
-    try{ const j=await post({action:"kiseiGet"}); if(j&&j.ok){ ksItems=j.items||[]; ksAt=Date.now(); } else if(!ksItems) $("ksMsg").textContent=(j&&j.error)||"交通規制を読めませんでした"; }
+    try{ const j=await post({action:"kiseiGet"}); if(j&&j.ok){ ksItems=j.items||[]; ksAuto=Array.isArray(j.auto)?j.auto:[]; ksAt=Date.now(); } else if(!ksItems) $("ksMsg").textContent=(j&&j.error)||"交通規制を読めませんでした"; }
     catch(e){ if(!ksItems) $("ksMsg").textContent="交通規制を読めませんでした。電波を確認してください"; }
     ksDrawAll(); return ksItems; }
   function ksUi(){ $("ksOn").checked=ksOnMap; $("ksWhen").querySelectorAll("[data-ksw]").forEach(b=>b.setAttribute("aria-selected",b.dataset.ksw===ksWhen)); }
   function ksPop(x){ return `<div style="font-size:14px;line-height:1.5;min-width:180px;max-width:260px"><b style="font-size:16px;color:#B71C1C">🚧 ${esc(x.name)}</b><div>${esc(x.kind||"")}</div><div><b>${esc(ksWhenTxt(x))}</b></div>${x.note?`<div style="white-space:pre-wrap">${esc(x.note)}</div>`:""}</div>`; }
   function ksDrawAll(){
     const S=GS.patrol, xs=(ksItems||[]).filter(x=>ksIn(x,ksWhen)).sort((a,b)=>a.start.localeCompare(b.start)), now=new Date();
-    $("ksList").innerHTML=xs.length?xs.map(x=>`<div class="ksitem${ksT(x.start)<=now&&ksT(x.end)>now?" now":""}"><b>🚧 ${esc(x.name)}</b>${ksT(x.start)<=now&&ksT(x.end)>now?` <span style="color:#B71C1C;font-weight:800">規制中</span>`:""}<div class="ksw">${esc(x.kind||"")}・${esc(ksWhenTxt(x))}</div>${x.note?`<div class="ksw" style="white-space:pre-wrap">${esc(x.note)}</div>`:""}<div class="btnrow" style="margin-top:4px">${x.lines&&x.lines.length?`<button type="button" class="btn" data-ksmap="${esc(x.id)}">地図で見る</button>`:""}${isAdmin()?`<button type="button" class="btn" data-ksedit="${esc(x.id)}">直す</button>`:""}</div></div>`).join("")
-      :`<div class="geo">${{today:"今日",tomorrow:"明日",week:"この1週間",all:"これから"}[ksWhen]}の大規模な交通規制は登録されていません</div>`;
+    // 警視庁のお知らせから自動で拾った規制（2026-12-17 本人指定）。日時が読めなかったものは「すべて」のときだけ
+    const au=ksAuto.filter(x=>x.start&&x.end?ksIn(x,ksWhen):ksWhen==="all").sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
+    const gq=x=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((x.place||String(x.title||"").replace(/(に伴う|における)?(交通規制|交通対策).*$/,"").trim()||x.title)+" 東京都");
+    const auHtml=au.length?`<div class="ksh">警視庁のお知らせから自動で拾った規制（${au.length}件）</div><div class="src">日時と場所は文章から自動で読んだものです。必ず警視庁のページで確かめてください</div>`+au.map(x=>{ const on=x.start&&ksT(x.start)<=now&&ksT(x.end)>now;
+      return `<div class="ksitem auto${on?" now":""}"><b>🚧 ${esc(x.title)}</b> <span class="kssrc">警視庁・自動</span>${on?` <span style="color:#B71C1C;font-weight:800">規制中</span>`:""}<div class="ksw">${x.start?esc(ksWhenTxt(x))+(x.dateOnly?"（日付だけ読めました。時刻は警視庁のページで）":""):"日時は読めませんでした（警視庁のページで確かめてください）"}</div>${x.place?`<div class="ksw">場所：${esc(x.place)}</div>`:""}<div class="ksw ksurl">${esc(x.url)}</div><div class="btnrow" style="margin-top:4px"><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">警視庁のページ</a><a class="btn" href="${esc(gq(x))}" target="_blank" rel="noopener">Googleマップで開く</a></div></div>`; }).join(""):"";
+    $("ksList").innerHTML=(xs.length||!au.length?xs.length?xs.map(x=>`<div class="ksitem${ksT(x.start)<=now&&ksT(x.end)>now?" now":""}"><b>🚧 ${esc(x.name)}</b>${ksT(x.start)<=now&&ksT(x.end)>now?` <span style="color:#B71C1C;font-weight:800">規制中</span>`:""}<div class="ksw">${esc(x.kind||"")}・${esc(ksWhenTxt(x))}</div>${x.note?`<div class="ksw" style="white-space:pre-wrap">${esc(x.note)}</div>`:""}<div class="btnrow" style="margin-top:4px">${x.lines&&x.lines.length?`<button type="button" class="btn" data-ksmap="${esc(x.id)}">地図で見る</button>`:""}${isAdmin()?`<button type="button" class="btn" data-ksedit="${esc(x.id)}">直す</button>`:""}</div></div>`).join("")
+      :`<div class="geo">${{today:"今日",tomorrow:"明日",week:"この1週間",all:"これから"}[ksWhen]}の大規模な交通規制は登録されていません</div>`:"")+auHtml;
     $("ksList").querySelectorAll("[data-ksmap]").forEach(b=>b.onclick=()=>{ const x=ksItems.find(y=>y.id===b.dataset.ksmap); if(!x||!S.map) return; S.map.fitBounds(L.latLngBounds(x.lines.flat()),{padding:[20,20]}); $("ptMap").scrollIntoView({behavior:"smooth",block:"center"}); });
     $("ksList").querySelectorAll("[data-ksedit]").forEach(b=>b.onclick=()=>ksOpen(b.dataset.ksedit));
-    $("ksMsg").textContent=ksItems?`${xs.length}件`:"";
+    $("ksMsg").textContent=ksItems?`${xs.length+au.length}件`:"";
     if(!S.map||typeof L==="undefined") return;
     if(ksLy){ ksLy.remove(); ksLy=null; }
     ksLy=L.layerGroup().addTo(S.map);
@@ -10338,7 +10343,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 出庫のとき（会社を出た時間を押したとき）、その日に大規模な交通規制があれば一度だけ知らせる（2026-11-18 本人指定）
   async function ksDepart(test){
     if(!test&&!PROD) return;
-    const xs=await ksLoad(true); const today=(xs||[]).filter(x=>ksIn(x,"today")).sort((a,b)=>a.start.localeCompare(b.start));
+    const xs=await ksLoad(true); const today=(xs||[]).concat(ksAuto.filter(x=>x.start&&x.end).map(x=>Object.assign({name:x.title},x))).filter(x=>ksIn(x,"today")).sort((a,b)=>a.start.localeCompare(b.start));
     if(!today.length&&!test) return;
     const key=ksYmd(new Date()); let last=""; try{ last=localStorage.getItem("tenko.ksNotified")||""; }catch(e){}
     if(!test&&last===key) return; if(!test) try{ localStorage.setItem("tenko.ksNotified",key); }catch(e){}
