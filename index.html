@@ -2024,7 +2024,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-16 14:24</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-17 09:12</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -9158,6 +9158,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
 ・どちらもできない場合だけ、1つのコードブロックに入れて書き出してください。
 
 出庫日: YYYY-MM-DD（出庫日時の日付）
+乗務員コード: 数字（日報のいちばん上の段の「乗務員コード」。頭の0もそのまま。例 001234）
 総営収: 数字
 アプリ手配料金: 数字
 ETC合計: 数字（日報のETC料金の「合計」）
@@ -9196,7 +9197,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   const KINDS=["連続配車","配車","手上げ","乗り場","CAN","B空転",...EVENTS];
   let parsed=null;
   function parseNippo(text){
-    const errs=[], check={}, rides=[], tenko={}, rzRaw=[]; let date=null, inRows=false, last=null, offset=0;
+    const errs=[], check={}, rides=[], tenko={}, rzRaw=[]; let date=null, code=null, inRows=false, last=null, offset=0;
     const num=v=>{ const s=String(v||"").replace(/[,，円\s]/g,"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)); return s===""?null:isFinite(+s)?+s:NaN; };
     // 日付をまたいだら（前の時刻より6時間以上前に戻ったら）翌日とみなす
     // 前の行が0時をまたいだあと、同じ23時台から始まる行（回送と休憩が重なるなど）は、前日のままにする（18時間以上先に飛ばない）
@@ -9211,6 +9212,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
         const m=/^([^:：]+)[:：]\s*(.*)$/.exec(line); if(!m) return;
         const k=m[1].trim(), v=m[2].trim();
         if(k==="伝達事項"){ check.note=v; return; }
+        if(k==="乗務員コード"){ const c=v.replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-65248)).replace(/[^0-9]/g,""); if(c) code=c; return; }
         // 高速道路利用明細の1件（入口,出口,金額,区分）。高速マップの「実績の料金」に使う（2026-11-12）
         if(k==="高速明細"){ const c=v.split(/[,，、]/).map(x=>x.trim()), a=num(c[2]);
           if(!c[0]||!c[1]||a==null||Number.isNaN(a)){ errs.push(`高速明細が読めません：${v}`); return; }
@@ -9270,8 +9272,16 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     // 過去の日で、点呼時間に計画だけ入っている勤務は、取り込むときに計画の時刻を実績にする（日報があるので乗務した日。2026-11-08 宮沢さんの10月分で取り込めなかった）
     if(date&&!rzOnly&&!kotekiOnly&&!hasShift(date)&&!tenko.ab&&!(planOnly(date)&&date<todayStr())) errs.push(`点呼時間で ${md(date)} 出社の勤務が入っていません。先に点呼時間で ${md(date)} の業務前点呼を入れてください`);
     if(date&&rzOnly&&!sales.days[date]&&!hasShift(date)) errs.push(`${md(date)} 出社の勤務がありません（連続配車の時間だけは入れられません）`);
-    return {date,check,rides,errs,tenko,rzOnly,kotekiOnly};
+    return {date,code,check,rides,errs,tenko,rzOnly,kotekiOnly};
   }
+  // 乗務員コードの確かめ（2026-12-17 本人指定。10/10にほかの人の取り込み用ファイルを入れてしまったため）
+  // 日報は社員コードの頭に00が付く（例 社員コード1234 → 日報001234）ので、頭の0をはずして比べる。どちらかが空なら確かめない
+  const codeKey=c=>String(c||"").replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-65248)).replace(/[^0-9]/g,"").replace(/^0+/,"");
+  const codeNG=p=>{ const mine=codeKey(cfg.empCode), t=codeKey(p.code); return !!(mine&&t&&mine!==t); };
+  // AIへの頼み方：社員コードを入れている人は、写真の乗務員コードがちがえば書き出さずに知らせてもらう
+  const importPrompt=()=>{ const c=codeKey(cfg.empCode); if(!c) return IMPORT_PROMPT;
+    const c6=c.padStart(6,"0");
+    return `【最初に確かめてください】この日報の「乗務員コード」（いちばん上の段）が「${c6}」（頭の0をのぞいて ${c}）でなければ、何も書き出さずに「乗務員コードが違います（写真は○○○○○○）。ほかの人の日報ではありませんか？」とだけ答えてください。\n\n`+IMPORT_PROMPT; };
   // 点呼時間にその日の勤務がなければ、取り込んだ点呼の実績で作る（計画も同じ時刻）。実績が空なら埋める
   function applyTenko(p){
     if((!p.tenko||!p.tenko.ab)&&p.date&&p.date<todayStr()){ const r=planOnly(p.date); if(r&&r.pb){ r.ab=r.pb; if(!r.aa&&r.pa) r.aa=r.pa; save(); } return; }
@@ -9291,8 +9301,9 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   $("sImport").onclick=()=>{ parsed=null; $("iResult").innerHTML=""; $("iGoRow").hidden=true; $("iMsg").textContent=""; $("iSheet").hidden=$("iBg").hidden=false; };
   $("iClose").onclick=closeImport; $("iBg").onclick=closeImport;
   $("iPrompt").onclick=()=>{ const ok=()=>{ $("iMsg").textContent="コピーしました。AIに日報の写真と一緒に送ってください"; };
-    if(navigator.clipboard) navigator.clipboard.writeText(IMPORT_PROMPT).then(ok,()=>{ $("iText").value=IMPORT_PROMPT; $("iText").select(); $("iMsg").textContent="自動でコピーできませんでした。欄の文を長押ししてコピーしてください"; });
-    else { $("iText").value=IMPORT_PROMPT; $("iText").select(); } };
+    const P=importPrompt();
+    if(navigator.clipboard) navigator.clipboard.writeText(P).then(ok,()=>{ $("iText").value=P; $("iText").select(); $("iMsg").textContent="自動でコピーできませんでした。欄の文を長押ししてコピーしてください"; });
+    else { $("iText").value=P; $("iText").select(); } };
   let multi=null;
   // 公的割引（障害者割引）だけを入れる。金額の記録は変わらないので、照合済みの日も確認しない
   const applyKoteki=p=>{ const d=sales.days[p.date]; d.check=d.check||{}; const lines=[];
@@ -9357,7 +9368,9 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   //  ※日付も時刻も合っていて中の乗車だけ別の勤務（2026-10-10の例）は、自動では見分けられない
   function iCmpWarn(p,st){
     const ev=k=>p.rides.find(r=>r.kind===k&&r.on!=null), out=ev("出庫"), inn=ev("入庫"), ws=[]; let stop=false;
-    if(sDay&&sDay!==p.date){ ws.push(`売上の画面で開いている日（${md(sDay)}）と、文の出庫日（${md(p.date)}）がちがいます`); stop=true; }
+    const dayStop=!!(sDay&&sDay!==p.date);
+    if(dayStop){ ws.push(`売上の画面で開いている日（${md(sDay)}）と、文の出庫日（${md(p.date)}）がちがいます`); stop=true; }
+    if(codeNG(p)){ ws.push(`文の乗務員コード（${esc(p.code)}）が、あなたの社員コード（${esc(String(cfg.empCode))}）とちがいます。ほかの人の日報ではありませんか？`); stop=true; }
     const rc=recs.find(r=>r.date===p.date), near=(a,b)=>{ const d=((a-b)%DAY+DAY+DAY/2)%DAY-DAY/2; return Math.abs(d)<60; };
     const b=rc&&toMin(rc.ab||rc.pb), a=rc&&toMin(rc.aa||rc.pa);
     if(out&&b!=null&&!near(out.on,b)) ws.push(`文の出庫（${tm(out.on)}）が、業務前点呼（${clock(b)}）から1時間以上離れています`);
@@ -9374,13 +9387,14 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
       <div class="icmpr"><span>最後の乗車</span><span>${ride(rs[rs.length-1])}</span></div>
       <div class="icmpr"><span>入庫</span><b class="num">${inn?tm(inn.on):"なし"}</b></div>
       <div class="src">手元の日報と見比べてください（金額は日報の「合計金額」の欄）。別の日の日報から作った文なら、取り込まずに作り直してください</div>
-      ${stop?`<label class="check"><input type="checkbox" id="iForce">文の出庫日（${md(p.date)}）のまま取り込む</label>`:""}</div>`};
+      ${stop?`<label class="check"><input type="checkbox" id="iForce">${dayStop?`文の出庫日（${md(p.date)}）のまま取り込む`:"自分の日報なので、このまま取り込む"}</label>`:""}</div>`};
   }
   $("iCheck").onclick=()=>{
     const blocks=splitDays($("iText").value); multi=null;
     if(blocks.length>1){
       // 何日分もまとめて：記録がまだない日だけ取り込む（もう記録がある日は、1日ずつ貼り付けて突き合わせる）
       const ps=blocks.map(parseNippo); parsed=null;
+      ps.forEach(p=>{ if(!p.errs.length&&codeNG(p)) p.errs.push(`乗務員コード（${p.code}）が、あなたの社員コードとちがいます（取り込みません）`); });
       const rows=ps.map(p=>{ if(p.errs.length) return `<tr><td>${p.date?md(p.date):"?"}</td><td colspan="2" class="red">${esc(p.errs[0])}</td></tr>`;
         if(p.rzOnly) return `<tr><td class="num">${md(p.date)}（${dow(p.date)}）</td><td class="num">${rzSum(p)}</td><td>連続配車の時間を入れる</td></tr>`;
         if(p.kotekiOnly) return `<tr><td class="num">${md(p.date)}（${dow(p.date)}）</td><td class="num">${kotekiSum(p)}</td><td>日報の欄の数字を入れる</td></tr>`;
@@ -10446,7 +10460,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 保存したデータをスマホが勝手に消さないよう依頼する（対応していない機種では何もしない）
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   // 計算の自動試験の入口（tests	est_calc.py が使う）。このパソコンで試すとき（localhost）だけ出し、公開のページでは出さない（2026-11-10）
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null,importPrompt:typeof importPrompt==="function"?importPrompt:null};
   renderLinks();
   if(PROD) $("lResult").innerHTML=`<div class="geo">目的地を入れて「時間を調べる」を押すと、行きと帰り（高速・一般道）の時間と、業務後点呼の期限に間に合うかをここに出します。${cfg.pass?"":"<br>はじめに、下の「仲間用の合言葉」で合言葉を入れてください。"}</div>`;
   else showDemo();
