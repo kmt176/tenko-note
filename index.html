@@ -1818,9 +1818,9 @@ body.rtfull{overflow:hidden}
         <div class="msg" id="nMsg" role="status"></div>
       </div>
       <div class="grp">
-        <h3>仲間の勤務状況の合言葉</h3>
-        <div class="src">グループに入っていない人が 🤝 仲間の勤務状況を使うための合言葉です（管理者に聞いてください）。グループの合言葉で使える人は、入れなくてかまいません。</div>
-        <div class="field"><label for="kPass">仲間の勤務状況の合言葉</label><input type="password" id="kPass" autocomplete="off"></div>
+        <h3>会社の合言葉</h3>
+        <div class="src">会社の人だけが使う機能（🤝 仲間の勤務状況・🎫 チケット確認・💴 定額運賃）のための合言葉です（管理者に聞いてください）。仲間の合言葉やロング判定の合言葉を入れている人は、チケット確認と定額運賃はそのまま使えます。</div>
+        <div class="field"><label for="kPass">会社の合言葉</label><input type="password" id="kPass" autocomplete="off"></div>
         <div class="btnrow"><button class="btn primary" id="kSave">保存</button><button class="btn" id="kForget">消す</button></div>
         <div class="msg" id="kMsg" role="status"></div>
       </div>
@@ -1839,8 +1839,8 @@ body.rtfull{overflow:hidden}
           <div id="aSheetLink"></div>
           <div class="src">グループの名前と合言葉を決めて「保存」を押します。合言葉が空のグループは使われません。合言葉を変えると、そのグループの人は入れ直しが必要です。</div>
           <div id="aGroups"></div>
-          <div class="field" style="margin-top:6px"><label for="aNkPass">仲間の勤務状況の合言葉（グループに入っていない人用。空なら使わない）</label><input type="text" id="aNkPass" maxlength="50" autocomplete="off"></div>
-          <div class="src">この合言葉を設定の「合言葉」に入れた人は、グループに入っていなくても 🤝 仲間の勤務状況を使えます。合言葉を入れていない人には出ません。</div>
+          <div class="field" style="margin-top:6px"><label for="aNkPass">会社の合言葉（仲間の勤務状況・チケット確認・定額運賃。空なら使わない）</label><input type="text" id="aNkPass" maxlength="50" autocomplete="off"></div>
+          <div class="src">この合言葉を設定の「合言葉」に入れた人は、🤝 仲間の勤務状況・🎫 チケット確認・💴 定額運賃を使えます（チケット確認と定額運賃は、仲間・ロング判定の合言葉の人も使えます）。どの合言葉もない人には出ません。</div>
           <div class="field"><label for="aLong">ロング判定の合言葉</label><input type="text" id="aLong" autocomplete="off"></div>
           <div class="src" id="aLongInfo"></div>
           <div class="field"><label for="aFlashMin">仲間の速報に出す金額（円以上）</label><input type="number" id="aFlashMin" inputmode="numeric" min="0" step="100"></div>
@@ -2033,7 +2033,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-20 20:11</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-20 20:30</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -3039,11 +3039,11 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   // 仲間チェックの合言葉（グループに入っていない人用。2026-12-20 ユーザー指定）
   $("kPass").value=cfg.kpass||"";
   $("kSave").onclick=async()=>{ const m=$("kMsg"), v=$("kPass").value.trim(); cfg.url=$("lUrl").value.trim()||cfg.url;
-    if(!v){ m.textContent="仲間の勤務状況の合言葉を入れてください"; return; } m.textContent="確かめています…";
+    if(!v){ m.textContent="会社の合言葉を入れてください"; return; } m.textContent="確かめています…";
     try{ const j=await post({action:"nkCheck",nkPass:v}); if(!j.ok||!j.nkOk){ m.textContent="合言葉が違います"; return; }
-      cfg.kpass=v; cfg.nkFree=true; if(cfg.group) cfg.group.nk=true; saveCfg(); try{ renderMenuHome(); }catch(e){} m.textContent="保存しました。メニューに「🤝 仲間の勤務状況」が出ます";
+      cfg.kpass=v; cfg.kOk=true; cfg.nkFree=true; if(cfg.group) cfg.group.nk=true; saveCfg(); try{ renderMenuHome(); }catch(e){} m.textContent="保存しました。メニューに「🤝 仲間の勤務」「🎫 チケット確認」「💴 定額運賃」が出ます（チケット確認は社員コードも要ります）";
     }catch(e){ m.textContent="通信できませんでした。電波を確認して、もう一度「保存」を押してください"; } };
-  $("kForget").onclick=()=>{ cfg.kpass=""; cfg.nkFree=false; saveCfg(); $("kPass").value=""; try{ renderMenuHome(); }catch(e){} $("kMsg").textContent="合言葉を消しました（次にアプリを開いたとき、グループで使えない人はメニューから消えます）"; };
+  $("kForget").onclick=()=>{ cfg.kpass=""; cfg.kOk=false; cfg.nkFree=false; saveCfg(); $("kPass").value=""; try{ renderMenuHome(); }catch(e){} $("kMsg").textContent="合言葉を消しました（ほかの合言葉で使えない機能は、メニューから消えます）"; };
   $("nPass").value=cfg.npass||""; $("nCode").value=cfg.empCode||""; $("nNick").value=cfg.nick||"";
   $("nSave").onclick=async()=>{
     const m=$("nMsg");
@@ -3137,7 +3137,8 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
       if(j.longOpen!=null&&!!j.longOpen!==longOpen){ longOpen=!!j.longOpen; try{ localStorage.setItem("tenko.longOpen",longOpen?"1":""); }catch(e){} applyRole(); }
       if(j.office&&cfg.office!==j.office){ cfg.office=j.office; saveCfg(); }
       if(j.nkOk!=null&&cfg.group&&cfg.group.nk!==!!j.nkOk){ cfg.group.nk=!!j.nkOk; saveCfg(); try{ renderMenuHome(); }catch(e){} }   // 仲間チェックを使えるグループか
-      else if(j.nkOk!=null&&!cfg.group&&!!cfg.nkFree!==!!j.nkOk){ cfg.nkFree=!!j.nkOk; saveCfg(); try{ renderMenuHome(); }catch(e){} }   // 仲間チェックの合言葉で使えるか（2026-12-20）
+      if(j.kOk!=null&&!!cfg.kOk!==!!j.kOk){ cfg.kOk=!!j.kOk; saveCfg(); try{ renderMenuHome(); }catch(e){} }   // 会社の合言葉が今も正しいか（2026-12-20）
+      if(j.nkOk!=null&&!cfg.group&&!!cfg.nkFree!==!!j.nkOk){ cfg.nkFree=!!j.nkOk; saveCfg(); try{ renderMenuHome(); }catch(e){} }   // 仲間チェックの合言葉で使えるか（2026-12-20）
       if(Array.isArray(j.notices)){ notices=j.notices; try{ localStorage.setItem("tenko.notices",JSON.stringify(notices)); }catch(e){} showNotice(); renderNoticeCard(); }
       if(isAdmin()) loadAdminNotes();
       try{ localStorage.setItem("tenko.cars",JSON.stringify(carsCfg)); }catch(e){}
@@ -3842,11 +3843,13 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
         if(ns.some(n=>["patrol","stand","yuryo","rest2"].includes(n))) geoWatch();
         renderOffBox(); }
       renderMenuHome(); }); }
+  // 会社の人だけの機能（チケット確認・定額運賃）を見せてよいか：管理者・会社の合言葉・仲間の合言葉・ロング判定の合言葉のどれか（2026-12-20 本人指定）
+  const hasCo=()=>isAdmin()||!!cfg.kOk||(!!cfg.npass&&cfg.nakama===true)||(!!cfg.pass&&cfg.member!==false);
   const menuVisible0=k=>{ if(k==="set"||k==="bk"||k==="help"||k==="setup"||k==="nippoprep"||k==="othello"||k==="mahjong") return true; if(k==="pay"||k==="sheet") return isAdmin();
     if(k==="nk") return isAdmin()||nkOk();
     if(k==="izakaya") return true;   // 飲み屋街マップは全員（2026-10-28 ユーザー指定）
-    if(k==="teigaku") return true;   // 定額運賃は全員（2026-11-12）
-    if(k==="ticket") return /^\d{3,10}$/.test(String(cfg.empCode||"").trim());   // チケット確認は社員コードを入れた人全員（2026-11-18 本人指定。一覧が会社の通達なので）
+    if(k==="teigaku") return hasCo();   // 定額運賃は合言葉（会社・仲間・ロング判定）を入れた人（2026-12-20 本人指定。前は全員）
+    if(k==="ticket") return hasCo()&&/^\d{3,10}$/.test(String(cfg.empCode||"").trim());   // 2026-12-20から合言葉も要る   // チケット確認は社員コードを入れた人全員（2026-11-18 本人指定。一覧が会社の通達なので）
     if(k==="highway") return true;   // 高速マップは全員（2026-11-12）
     if(k==="ame"||k==="hosp") return true;   // 雨予報・病院外来は全員（2026-10-29 ユーザー指定）
     if(k==="shin") return true;   // 新幹線は全員（2026-12-03 本人指定。前は管理者だけ）
@@ -3941,6 +3944,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   function showPage(k){
     srStopAll();   // 画面を移ったら声の入力を止める（提案13）
     const pg=PAGES[k]; if(!pg) return;
+    if((k==="teigaku"||k==="ticket"||k==="nk")&&!menuVisible0(k)) return;   // 合言葉のない人には開かない（2026-12-20）
     hideMenuParts();
     PAGE_IDS.forEach(id=>{ const el=$(id); if(el&&!pg.ids.includes(id)) $("setPark").appendChild(el); });   // ほかのページの中身はしまっておく
     pg.ids.forEach(id=>{ const el=$(id); if(el){ $("setSlot").appendChild(el); if(el.tagName==="DETAILS") el.open=(id==="cfgBox"||id==="bkBox"); } });
@@ -5656,7 +5660,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     tkCodeCheck();
     if(!cfg.url){ tkShowList(); return; }
     if(!force&&tkRows&&Date.now()-tkAt<60*60e3){ tkShowList(); return; }
-    try{ const code=String(cfg.empCode||"").trim(), q={action:"ticketList",code,passcode:cfg.npass||"",longPass:cfg.pass||""}; if(isAdmin()&&cfg.apass) q.adminPass=cfg.apass;
+    try{ const code=String(cfg.empCode||"").trim(), q={action:"ticketList",code,passcode:cfg.npass||"",longPass:cfg.pass||"",nkPass:cfg.kpass||""}; if(isAdmin()&&cfg.apass) q.adminPass=cfg.apass;
       const j=await post(q);
       if(j&&j.ok&&Array.isArray(j.rows)){ tkRows=j.rows; tkAt=Date.now(); tkCode=code; try{ localStorage.setItem("tenko.tkList",JSON.stringify({at:tkAt,rows:tkRows,code})); }catch(e){} }
       else { if(j&&j.deny) tkForget(); $("tkListMsg").textContent=(j&&j.error)||"一覧を読めませんでした"; if(!tkRows){ tkShowList(); return; } } }
