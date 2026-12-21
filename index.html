@@ -319,6 +319,7 @@ a.flink:active{background:var(--sunk)}
 .mtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:128px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-size:15px;font-weight:700;line-height:1.2;padding:10px 2px;letter-spacing:-.02em;text-align:center;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);-webkit-tap-highlight-color:transparent}
 .mtile:active{background:var(--thbg)}
 .mtile{position:relative}.mlamp{position:absolute;top:8px;right:8px;width:12px;height:12px;border-radius:50%;background:#9AA5A3;box-shadow:0 0 0 2px var(--surface)}.mlamp.on{background:#2EAD5B;box-shadow:0 0 0 2px var(--surface),0 0 8px rgba(46,173,91,.8)}
+.mco{position:absolute;top:6px;left:6px;min-width:22px;height:22px;border-radius:6px;background:#1F3A68;color:#fff;font:800 13px/22px "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}   /* 会社の合言葉が要る機能の印「社」（2026-12-20 本人指定） */
 .mg1{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:#2F6FD6;color:#fff;font:800 14px/22px sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
 .mdesc{font-size:12.5px;color:var(--muted);margin:-2px 0 8px;line-height:1.5}
 /* 押すと開く欄（コミュニケーション）。見出しだけ出しておき、押すとボタンが出る（2026-10-28 ユーザー指定） */
@@ -1197,11 +1198,11 @@ body.rtfull{overflow:hidden}
     <button role="tab" data-sub="fl" aria-selected="false" hidden>到着便</button>
     <button role="tab" data-sub="sv" aria-selected="false" id="segSv" hidden>接遇</button>
     <button role="tab" data-sub="rest" aria-selected="false">休憩場</button>
-    <button role="tab" data-sub="taxi" aria-selected="false">森ビル乗り場</button>
+    <button role="tab" data-sub="taxi" aria-selected="false" id="segTaxi">森ビル乗り場</button>
     <button role="tab" data-sub="event" aria-selected="false">イベント</button>
     <button role="tab" data-sub="hosp" aria-selected="false" id="segHosp" hidden>病院（試験）</button>
-    <button role="tab" data-sub="train" aria-selected="false">電車が止まったら</button>
-    <button role="tab" data-sub="air" aria-selected="false">飛行機</button>
+    <button role="tab" data-sub="train" aria-selected="false" id="segTrain">電車が止まったら</button>
+    <button role="tab" data-sub="air" aria-selected="false" id="segAir">飛行機</button>
     <button role="tab" data-sub="cmp" aria-selected="false" id="segCmp" hidden>乗務員比較（試験）</button>
     <button role="tab" data-sub="demand" aria-selected="false" id="segDemand" hidden>需要予想（試験）</button>
     <button role="tab" data-sub="patrol" aria-selected="false" id="segPatrol">取締り</button>
@@ -1819,7 +1820,7 @@ body.rtfull{overflow:hidden}
       </div>
       <div class="grp">
         <h3>会社の合言葉</h3>
-        <div class="src">会社の人だけが使う機能（🤝 仲間の勤務状況・🎫 チケット確認・💴 定額運賃）のための合言葉です（管理者に聞いてください）。仲間の合言葉やロング判定の合言葉を入れている人は、チケット確認と定額運賃はそのまま使えます。</div>
+        <div class="src">会社の人だけが使う機能（メニューに「社」の印。🤝 仲間の勤務状況・🎫 チケット確認・💴 定額運賃・✈️ 飛行機・🚄 新幹線・📳 知らせてもらう6つ）のための合言葉です（管理者に聞いてください）。仲間の合言葉やロング判定の合言葉を入れている人は、仲間の勤務状況のほかはそのまま使えます。</div>
         <div class="field"><label for="kPass">会社の合言葉</label><input type="password" id="kPass" autocomplete="off"></div>
         <div class="btnrow"><button class="btn primary" id="kSave">保存</button><button class="btn" id="kForget">消す</button></div>
         <div class="msg" id="kMsg" role="status"></div>
@@ -1839,8 +1840,8 @@ body.rtfull{overflow:hidden}
           <div id="aSheetLink"></div>
           <div class="src">グループの名前と合言葉を決めて「保存」を押します。合言葉が空のグループは使われません。合言葉を変えると、そのグループの人は入れ直しが必要です。</div>
           <div id="aGroups"></div>
-          <div class="field" style="margin-top:6px"><label for="aNkPass">会社の合言葉（仲間の勤務状況・チケット確認・定額運賃。空なら使わない）</label><input type="text" id="aNkPass" maxlength="50" autocomplete="off"></div>
-          <div class="src">この合言葉を設定の「合言葉」に入れた人は、🤝 仲間の勤務状況・🎫 チケット確認・💴 定額運賃を使えます（チケット確認と定額運賃は、仲間・ロング判定の合言葉の人も使えます）。どの合言葉もない人には出ません。</div>
+          <div class="field" style="margin-top:6px"><label for="aNkPass">会社の合言葉（仲間の勤務状況・チケット確認・定額運賃・飛行機・新幹線・知らせてもらう6つ。空なら使わない）</label><input type="text" id="aNkPass" maxlength="50" autocomplete="off"></div>
+          <div class="src">この合言葉を設定の「合言葉」に入れた人は、🤝 仲間の勤務状況・🎫 チケット確認・💴 定額運賃・✈️ 飛行機・🚄 新幹線・📳 知らせてもらう6つ（取締り・日交乗り場・森ビル乗り場・優良乗り場・駐車禁止・電車の乱れ）を使えます（仲間の勤務状況のほかは、仲間・ロング判定の合言葉の人も使えます）。どの合言葉もない人には出ません。</div>
           <div class="field"><label for="aLong">ロング判定の合言葉</label><input type="text" id="aLong" autocomplete="off"></div>
           <div class="src" id="aLongInfo"></div>
           <div class="field"><label for="aFlashMin">仲間の速報に出す金額（円以上）</label><input type="number" id="aFlashMin" inputmode="numeric" min="0" step="100"></div>
@@ -2033,7 +2034,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-20 20:58</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-20 23:49</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2134,7 +2135,7 @@ body.rtfull{overflow:hidden}
 
   <section class="card help">
     <h2>会社の合言葉（会社の人だけの機能）</h2>
-    <p><b>仲間の勤務状況・チケット確認・定額運賃</b>は、会社の人だけが使う機能です。設定の「合言葉」→「<b>会社の合言葉</b>」に、管理者から聞いた合言葉を入れるとメニューに出ます。チケット確認と定額運賃は、仲間の合言葉やロング判定の合言葉を入れている人も使えます（チケット確認は社員コードも必要です）。合言葉が変わったときは、入れ直してください。</p>
+    <p><b>仲間の勤務状況・チケット確認・定額運賃・飛行機・新幹線と、知らせてもらう6つ（取締り・日交乗り場・森ビル乗り場・優良乗り場・駐車禁止・電車の乱れ）</b>は、会社の人だけが使う機能です（メニューのボタンの左上に「社」の印があります）。設定の「合言葉」→「<b>会社の合言葉</b>」に、管理者から聞いた合言葉を入れるとメニューに出ます。仲間の勤務状況のほかは、仲間の合言葉やロング判定の合言葉を入れている人も使えます（チケット確認は社員コードも必要です）。合言葉が変わったときは、入れ直してください。</p>
   </section>
 
   <section class="card help">
@@ -3046,9 +3047,9 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   $("kSave").onclick=async()=>{ const m=$("kMsg"), v=$("kPass").value.trim(); cfg.url=$("lUrl").value.trim()||cfg.url;
     if(!v){ m.textContent="会社の合言葉を入れてください"; return; } m.textContent="確かめています…";
     try{ const j=await post({action:"nkCheck",nkPass:v}); if(!j.ok||!j.nkOk){ m.textContent="合言葉が違います"; return; }
-      cfg.kpass=v; cfg.kOk=true; cfg.nkFree=true; if(cfg.group) cfg.group.nk=true; saveCfg(); try{ renderMenuHome(); }catch(e){} m.textContent="保存しました。メニューに「🤝 仲間の勤務」「🎫 チケット確認」「💴 定額運賃」が出ます（チケット確認は社員コードも要ります）";
+      cfg.kpass=v; cfg.kOk=true; cfg.nkFree=true; if(cfg.group) cfg.group.nk=true; saveCfg(); applyRole(); try{ renderMenuHome(); }catch(e){} m.textContent="保存しました。メニューに「社」の印のボタン（🤝 仲間の勤務・🎫 チケット確認・💴 定額運賃・✈️ 飛行機・🚄 新幹線・知らせてもらう6つ）が出ます（チケット確認は社員コードも要ります）";
     }catch(e){ m.textContent="通信できませんでした。電波を確認して、もう一度「保存」を押してください"; } };
-  $("kForget").onclick=()=>{ cfg.kpass=""; cfg.kOk=false; cfg.nkFree=false; saveCfg(); $("kPass").value=""; try{ renderMenuHome(); }catch(e){} $("kMsg").textContent="合言葉を消しました（ほかの合言葉で使えない機能は、メニューから消えます）"; };
+  $("kForget").onclick=()=>{ cfg.kpass=""; cfg.kOk=false; cfg.nkFree=false; saveCfg(); $("kPass").value=""; applyRole(); try{ renderMenuHome(); }catch(e){} $("kMsg").textContent="合言葉を消しました（ほかの合言葉で使えない機能は、メニューから消えます）"; };
   $("nPass").value=cfg.npass||""; $("nCode").value=cfg.empCode||""; $("nNick").value=cfg.nick||"";
   $("nSave").onclick=async()=>{
     const m=$("nMsg");
@@ -3070,7 +3071,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   function fillCarSel(){ $("carSel").innerHTML=CAR_TYPES.map(t=>`<option value="${t}">${escC(carOf(t).name)}</option>`).join(""); $("carSel").value=carType; }
   fillCarSel(); $("carSel").addEventListener("change",()=>setCar($("carSel").value));
   // 画面に出す機能（個人のオン・オフ）。車種で使わない機能は、ここにも出さない
-  const OFF_ITEMS=[["rz","連続配車（ボタン・コアタイムのボタン・連続配車の画面）",()=>carOf(carType).rz],["rzweek","連続配車の週の目標（出庫〜入庫の60%など。月によって使わないときは外す）",()=>carOf(carType).rz],["thanks","サンキューチケットのチェック",()=>carOf(carType).thanks],["inhouse","社内決済のチェック（アプリ手配料は今まで通り自動で数えます）",()=>carOf(carType).appFee>0],["hw","走行距離（高速道路の距離控除）",()=>true],["route","走行ルート（Googleマップのタイムライン）",()=>true],["taxi","専用乗り場の不足のお知らせ（画面上の帯）",()=>true],["trainban","電車が止まったときのお知らせ（画面上の薄いピンクの帯）",()=>true],["trainsound","電車のお知らせの音（iPhoneはマナーモードのときは鳴りません）",()=>true],["wake","アプリを開いている間は画面を消さない（電池を少し多く使います）",()=>true],["patrol","取締りの場所に近づいたら、音（ピーポーン）と黄色の帯で知らせる（アプリを開いている間だけ。位置を見続けるので電池を多めに使います）",()=>true],["stand","日交乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>true],["yuryo","優良乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>true],["rest2","駐車禁止ポイント（クレーム発生）に近づいたら・エリアに入ったら、音（ビー・ビー・ビー）とオレンジの帯で知らせる",()=>true],["buttons","乗車・降車などのボタン（日報の取り込みだけで記録する人向け。「会社を出た時間」のボタンは残ります。仕様上おすすめしません：乗車の位置、連続配車の時間などが記録されなくなります）",()=>true],["sv","接遇チェック",()=>true],["restbar","休憩までの時間のバー",()=>true],["kyban","休憩の合計が足りないときの赤い帯と音（隔日勤務・帰庫の目安の2時間前から）",()=>true]];
+  const OFF_ITEMS=[["rz","連続配車（ボタン・コアタイムのボタン・連続配車の画面）",()=>carOf(carType).rz],["rzweek","連続配車の週の目標（出庫〜入庫の60%など。月によって使わないときは外す）",()=>carOf(carType).rz],["thanks","サンキューチケットのチェック",()=>carOf(carType).thanks],["inhouse","社内決済のチェック（アプリ手配料は今まで通り自動で数えます）",()=>carOf(carType).appFee>0],["hw","走行距離（高速道路の距離控除）",()=>true],["route","走行ルート（Googleマップのタイムライン）",()=>true],["taxi","専用乗り場の不足のお知らせ（画面上の帯）",()=>hasCo()],["trainban","電車が止まったときのお知らせ（画面上の薄いピンクの帯）",()=>hasCo()],["trainsound","電車のお知らせの音（iPhoneはマナーモードのときは鳴りません）",()=>hasCo()],["wake","アプリを開いている間は画面を消さない（電池を少し多く使います）",()=>true],["patrol","取締りの場所に近づいたら、音（ピーポーン）と黄色の帯で知らせる（アプリを開いている間だけ。位置を見続けるので電池を多めに使います）",()=>hasCo()],["stand","日交乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>hasCo()],["yuryo","優良乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>hasCo()],["rest2","駐車禁止ポイント（クレーム発生）に近づいたら・エリアに入ったら、音（ビー・ビー・ビー）とオレンジの帯で知らせる",()=>hasCo()],["buttons","乗車・降車などのボタン（日報の取り込みだけで記録する人向け。「会社を出た時間」のボタンは残ります。仕様上おすすめしません：乗車の位置、連続配車の時間などが記録されなくなります）",()=>true],["sv","接遇チェック",()=>true],["restbar","休憩までの時間のバー",()=>true],["kyban","休憩の合計が足りないときの赤い帯と音（隔日勤務・帰庫の目安の2時間前から）",()=>true]];
   function renderOffBox(){ const el=$("offBox"); if(!el) return;
     el.innerHTML=OFF_ITEMS.filter(([,,ok])=>ok()).map(([k,label])=>{ const lk=k==="rzweek"&&adminLock.rzweek; return `<label class="check"><input type="checkbox" data-off="${k}" ${offCfg[k]?"":"checked"}${lk?" disabled":""}>${escC(label)}${lk?`<br><small style="color:var(--warn)">管理者が全員「使わない」にしています</small>`:""}</label>`; }).join("");
     el.querySelectorAll("[data-off]").forEach(b=>b.onchange=()=>{ if(b.checked) delete offCfg[b.dataset.off]; else offCfg[b.dataset.off]=true;
@@ -3142,7 +3143,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
       if(j.longOpen!=null&&!!j.longOpen!==longOpen){ longOpen=!!j.longOpen; try{ localStorage.setItem("tenko.longOpen",longOpen?"1":""); }catch(e){} applyRole(); }
       if(j.office&&cfg.office!==j.office){ cfg.office=j.office; saveCfg(); }
       if(j.nkOk!=null&&cfg.group&&cfg.group.nk!==!!j.nkOk){ cfg.group.nk=!!j.nkOk; saveCfg(); try{ renderMenuHome(); }catch(e){} }   // 仲間チェックを使えるグループか
-      if(j.kOk!=null&&!!cfg.kOk!==!!j.kOk){ cfg.kOk=!!j.kOk; saveCfg(); try{ renderMenuHome(); }catch(e){} }   // 会社の合言葉が今も正しいか（2026-12-20）
+      if(j.kOk!=null&&!!cfg.kOk!==!!j.kOk){ cfg.kOk=!!j.kOk; saveCfg(); applyRole(); try{ renderMenuHome(); }catch(e){} }   // 会社の合言葉が今も正しいか（2026-12-20）
       if(j.nkOk!=null&&!cfg.group&&!!cfg.nkFree!==!!j.nkOk){ cfg.nkFree=!!j.nkOk; saveCfg(); try{ renderMenuHome(); }catch(e){} }   // 仲間チェックの合言葉で使えるか（2026-12-20）
       if(Array.isArray(j.notices)){ notices=j.notices; try{ localStorage.setItem("tenko.notices",JSON.stringify(notices)); }catch(e){} showNotice(); renderNoticeCard(); }
       if(isAdmin()) loadAdminNotes();
@@ -3506,7 +3507,10 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   }
   function applyRole(){
     const mem=isMember(); if(typeof renderCarSeg==="function") renderCarSeg();
-    $("segLong").hidden=!mem; $("segCmp").hidden=!isAdmin(); $("segDemand").hidden=!isAdmin(); $("segHosp").hidden=false;   // 乗務員比較は管理者だけ。病院（試験）は全員（2026-10-29 ユーザー指定）
+    $("segLong").hidden=!mem; $("segCmp").hidden=!isAdmin(); $("segDemand").hidden=!isAdmin(); $("segHosp").hidden=false; $("segAir").hidden=!hasCo(); ["segPatrol","segStand","segTaxi","segYuryo","segRest2","segTrain"].forEach(id=>{ $(id).hidden=!hasCo(); });
+    if(!hasCo()){ ["patrolBanner","speedBanner","standBanner","yuryoBanner","restBanner","taxiBanner","trainBanner"].forEach(id=>{ const b=$(id); if(b) b.hidden=true; }); }
+    try{ if(typeof geoWatch==="function") geoWatch(); }catch(e){} try{ renderOffBox(); }catch(e){}
+      // 飛行機は会社の合言葉の人だけ（2026-12-20）。 乗務員比較は管理者だけ。病院（試験）は全員（2026-10-29 ユーザー指定）
     $("segBus").hidden=!isAdmin(); $("segShip").hidden=!isAdmin();   // 都営バス・竹芝の船は管理者だけ（2026-11-01 ユーザー指定）
     if(!isAdmin()&&typeof curSub!=="undefined"&&(curSub==="cmp"||curSub==="bus"||curSub==="ship")) showSub("rest");
     if($("nowBtnSales")) $("nowBtnSales").hidden=!isAdmin();   // 「今どうする」は管理者だけ（試験。2026-11-04）
@@ -3771,6 +3775,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     if(s==="wx"||s==="rail"||s==="fl") s="rest";   // 天気・電車・到着便はいったん非表示にしたので、古い保存値が残っていても休憩場へ
     if(s==="long"&&!isMember()) s="rest";
     if((s==="cmp"||s==="demand")&&!isAdmin()) s="rest";
+    if((s==="air"||CO_SUBS.has(s))&&!hasCo()) s="rest";   // 飛行機は会社の合言葉の人だけ（2026-12-20）
 
     curSub=s;
     Object.keys(SUBS).forEach(k=>{ $(SUBS[k]).hidden=k!==s; });
@@ -3808,6 +3813,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     ["管理者だけ（試験）","th-gray",[["sheet","🗂️","記録の表","記録のスプレッドシート（速報・全データ・点呼時間・ログ）"],["cmp","📊","乗務員比較","乗務員比較（試験）"],["demand","📍","需要予想","運転見合わせ時の需要予想（試験）"],["pay","📈","売上差額","売上差額チェック"],["bus","🚌","都営バス","都営バス（試験）"],["ship","🚢","船","船（竹芝の定期船・クルーズ船。管理者限定）"],["plateau","🏢","建物","建物（PLATEAU・試験）"],["hpool","🚕","羽田プール","羽田プールの動き（試し・管理者限定）"]]]];
   // ゲーム（2026-10-28 ユーザー指定：全員に見せる。画面はGoogle Apps Scriptのまま、別の画面で開く）
   const GAME_URL={othello:"https://script.google.com/macros/s/AKfycbxYp1KUeMFi78Bosu62ENpUEGMhDmKF5i6ZGtnW1Lb-fcr72h1xVTeOb4QKe9tXvuLboQ/exec",mahjong:"https://script.google.com/macros/s/AKfycbzXOEdFxs6r-ftUzyWLZbU7qdX2DX3tshv5Vn2KOlE7BXjVQgNnYPqjNjvpBFuyOQ_2/exec"};
+  const CO_KEYS=new Set(["nk","ticket","teigaku","shin","air","patrol","stand","taxi","yuryo","rest2","train"]);   // 会社の合言葉が要る機能。メニューのボタンに「社」の印（2026-12-20 本人指定）
   const MENU_ALL={}; MENU_GROUPS.forEach(([,,xs])=>xs.forEach(x=>MENU_ALL[x[0]]=x));
   const micon=k=>{ const ic=(MENU_ALL[k]||[])[1]||""; return /^[\u4e00-\u9fff]$/.test(ic)?`<span class="emtx" aria-hidden="true">${ic}</span>`:`<span class="em" aria-hidden="true">${ic}</span>`; };   // 漢字1文字は、色つきの四角に白い文字で出す   // 絵文字（線画のMICONは使わない）
   // ボタンで開くページ（中身は、もとの場所から移してくる）
@@ -3849,7 +3855,11 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
         renderOffBox(); }
       renderMenuHome(); }); }
   // 会社の人だけの機能（チケット確認・定額運賃）を見せてよいか：管理者・会社の合言葉・仲間の合言葉・ロング判定の合言葉のどれか（2026-12-20 本人指定）
-  const hasCo=()=>isAdmin()||!!cfg.kOk||(!!cfg.npass&&cfg.nakama===true)||(!!cfg.pass&&cfg.member!==false);
+  function hasCo(){ return isAdmin()||!!cfg.kOk||(!!cfg.npass&&cfg.nakama===true)||(!!cfg.pass&&cfg.member!==false); }
+  // 知らせてもらう6つ（取締り・日交乗り場・森ビル乗り場・優良乗り場・駐車禁止・電車の乱れ）も会社の合言葉の人だけ（2026-12-20 本人指定）。合言葉のない人は、知らせ（音・帯）も止める
+  const CO_SUBS=new Set(["patrol","stand","taxi","yuryo","rest2","train"]);
+  const CO_NOTIF=new Set(["patrol","stand","yuryo","rest2","taxi","trainban","trainsound"]);
+  function coOff(k){ return !!offCfg[k]||(CO_NOTIF.has(k)&&!hasCo()); }
   const menuVisible0=k=>{ if(k==="set"||k==="bk"||k==="help"||k==="setup"||k==="nippoprep"||k==="othello"||k==="mahjong") return true; if(k==="pay"||k==="sheet") return isAdmin();
     if(k==="nk") return isAdmin()||nkOk();
     if(k==="izakaya") return true;   // 飲み屋街マップは全員（2026-10-28 ユーザー指定）
@@ -3857,14 +3867,16 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     if(k==="ticket") return hasCo()&&/^\d{3,10}$/.test(String(cfg.empCode||"").trim());   // 2026-12-20から合言葉も要る   // チケット確認は社員コードを入れた人全員（2026-11-18 本人指定。一覧が会社の通達なので）
     if(k==="highway") return true;   // 高速マップは全員（2026-11-12）
     if(k==="ame"||k==="hosp") return true;   // 雨予報・病院外来は全員（2026-10-29 ユーザー指定）
-    if(k==="shin") return true;   // 新幹線は全員（2026-12-03 本人指定。前は管理者だけ）
+    if(k==="shin"||k==="air") return hasCo();   // 新幹線・飛行機は会社の合言葉（または仲間・ロング判定の合言葉）の人だけ（2026-12-20 本人指定。前は全員）
     if(k==="plateau") return isAdmin();
     if(k==="hpool") return isAdmin();   // 羽田プールの動きは管理者だけ（2026-11-23 本人指定。センターの写真から数えたものなので仲間には出さない）   // 建物（PLATEAU）は管理者だけの試験（2026-11-18 本人指定）
     if(k==="toilet") return true;   // マップ（トイレ・パーキングメーター）は全員（2026-10-31 ユーザー指定）
     if(k==="place") return isAdmin()||isGroup1();   // 施設名をまとめて確かめるのは、管理者とグループ1の人だけ
     if(k==="flash") return !$("sViewFlash").hidden;
+    if(CO_SUBS.has(k)&&!hasCo()) return false;   // 知らせてもらう6つは会社の合言葉の人だけ（2026-12-20）
     const b=document.querySelector(`#tabLong > .seg [data-sub="${k}"]`); return !!b&&!b.hidden; };
   function menuOpen(k){
+    if((k==="shin"||k==="air")&&!menuVisible0(k)) return;   // 合言葉のない人には開かない（2026-12-20）
     srStopAll();   // 画面を移ったら声の入力を止める（提案13）
     if(PAGES[k]) showPage(k);
     else if(k==="sheet"){ if(cfg.flashUrl) window.open(cfg.flashUrl,"_blank","noopener"); else { showPage("set"); setTimeout(()=>alert("記録の表の場所を、まだ受け取っていません。設定の一番下の「管理者」で管理者の合言葉を入れて開くと、使えるようになります"),200); } }
@@ -3914,6 +3926,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     try{ src.postMessage({goHotelRes:id,ok,data:sales.goHotel||{}},location.origin); }catch(_){} });
   // 早朝（4時〜7時）は、メニューの一番上に次の新幹線の始発を出す（2026-12-03 から全員）。新幹線のページを開いたときに覚えた7日分（tenko.shinNext）を使う
   function shinNextHtml(){
+    if(!hasCo()) return "";   // 新幹線は会社の合言葉の人だけ（2026-12-20）
     const j=new Date(Date.now()+9*3600e3), h=j.getUTCHours(); if(h<4||h>=7) return "";
     let s=null; try{ s=JSON.parse(localStorage.getItem("tenko.shinNext")||"null"); }catch(e){}
     const xs=s&&s.days&&s.days[j.toISOString().slice(0,10)]; if(!xs) return "";
@@ -3927,7 +3940,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     // 開いている間だけ知らせる機能は、右上にランプ（緑＝知らせがオン、灰色＝オフ）
     const LAMP={patrol:"patrol",stand:"stand",yuryo:"yuryo",rest2:"rest2",train:"trainban",taxi:"taxi"};
     const lamp=k=>LAMP[k]?`<i class="mlamp${offCfg[LAMP[k]]?"":" on"}" title="${offCfg[LAMP[k]]?"知らせはオフ":"知らせはオン"}"></i>`:"";
-    const tile=x=>`<button type="button" class="mtile" data-mt="${x[0]}" aria-label="${esc(x[3])}${LAMP[x[0]]?(offCfg[LAMP[x[0]]]?"（知らせはオフ）":"（知らせはオン）"):""}${G1ONLY.has(x[0])?"（グループ1限定）":""}">${lamp(x[0])}${G1ONLY.has(x[0])?`<i class="mg1" title="グループ1限定">①</i>`:""}<span class="mi">${micon(x[0])}</span><span class="lb">${esc(x[2])}</span></button>`;
+    const tile=x=>`<button type="button" class="mtile" data-mt="${x[0]}" aria-label="${esc(x[3])}${LAMP[x[0]]?(offCfg[LAMP[x[0]]]?"（知らせはオフ）":"（知らせはオン）"):""}${G1ONLY.has(x[0])?"（グループ1限定）":""}${CO_KEYS.has(x[0])?"（会社の合言葉の機能）":""}">${lamp(x[0])}${G1ONLY.has(x[0])?`<i class="mg1" title="グループ1限定">①</i>`:""}${CO_KEYS.has(x[0])?`<i class="mco" title="会社の合言葉の機能" aria-hidden="true">社</i>`:""}<span class="mi">${micon(x[0])}</span><span class="lb">${esc(x[2])}</span></button>`;
     const FOLD=new Set(["コミュニケーション"]);   // 見出しだけ出して、押すと開く欄
     const grp=(t,th,xs,desc)=>!xs.length?"":FOLD.has(t)
       ?`<details class="${th} mfold"><summary><h3 class="mgrp">${t}</h3></summary>${desc?`<div class="mdesc">${esc(desc)}</div>`:""}<div class="mtiles">${xs.map(tile).join("")}</div></details>`
@@ -9722,7 +9735,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   let taxiCur=null;   // 今、帯に出している森ビルの乗り場（帯の「🗺 地図」用）
   $("taxiBannerClose").onclick=()=>{ $("taxiBanner").hidden=true; };
   async function taxiCheck(){
-    if(!PROD||!cfg.url||offCfg.taxi||Date.now()<hwUntil) return;   // 高速利用中は出さない
+    if(!PROD||!cfg.url||coOff("taxi")||Date.now()<hwUntil) return;   // 高速利用中は出さない
     // 3分以内に取れた位置が、どの乗り場からも3km以上離れていれば、位置を調べ直さずに休む（1分おきでも電池を減らしすぎないため）
     if(lastPos&&Date.now()-lastPos.t<3*60e3&&TAXI_SPOTS.every(s=>distM([lastPos.lat,lastPos.lng],[s.lat,s.lng])>3000)) return;
     const near=TAXI_SPOTS.filter(s=>pos&&distM([pos.lat,pos.lng],[s.lat,s.lng])<=1000);
@@ -9789,7 +9802,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   $("trainBannerText").onclick=()=>{ $("trainBanner").hidden=true; showTab(2); showSub("train");
     if(trainBanLine&&[...$("trainSel").options].some(o=>o.value===trainBanLine)){ $("trainSel").value=trainBanLine; try{ localStorage.setItem("tenko.trainLine",trainBanLine); }catch(e){} renderTrainTab(false); } };
   async function trainCheck(){
-    if(!PROD||!cfg.url||offCfg.trainban||Date.now()<hwUntil) return;   // 高速利用中は出さない（終わってから知らせる）
+    if(!PROD||!cfg.url||coOff("trainban")||Date.now()<hwUntil) return;   // 高速利用中は出さない（終わってから知らせる）
     let j; try{ j=await post({action:"trainInfo"}); }catch(e){ return; }
     if(!j||!j.ok) return;
     const rows=trRows(j), stop=rows.filter(x=>x.sev===2);
@@ -9809,7 +9822,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   let trAudio=null;
   document.addEventListener("pointerdown",()=>{ try{ if(!trAudio){ const C=window.AudioContext||window.webkitAudioContext; if(C) trAudio=new C(); } if(trAudio&&trAudio.state==="suspended") trAudio.resume(); }catch(e){} },{passive:true});
   function trChime(kind){
-    if(offCfg.trainsound||!trAudio) return;
+    if(coOff("trainsound")||!trAudio) return;
     try{ const a=trAudio, now=a.currentTime;
       const tone=(fq,t0,d,vol)=>{ const o=a.createOscillator(), g=a.createGain(); o.type="sine"; o.frequency.value=fq;
         g.gain.setValueAtTime(0.0001,now+t0); g.gain.exponentialRampToValueAtTime(vol,now+t0+0.02); g.gain.exponentialRampToValueAtTime(0.0001,now+t0+d);
@@ -10214,10 +10227,10 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   }
   function geoCheck(p){
     const now=Date.now(), dLat=0.004, dLng=0.005;   // 約400m四方だけ細かく測る
-    if(!offCfg.patrol&&GS.patrol.pts) ptSpeedCheck(p);
+    if(!coOff("patrol")&&GS.patrol.pts) ptSpeedCheck(p);
     acCheck(p); mgCheck(p);
     sdPos={lat:p.lat,lng:p.lng,spd:p.spd,hd:p.hd,t:Date.now()}; sdHdFeed(p); sdUpdate();
-    Object.keys(GEO).forEach(k=>{ const G=GEO[k], S=GS[k]; if(!S.pts||offCfg[k]) return;
+    Object.keys(GEO).forEach(k=>{ const G=GEO[k], S=GS[k]; if(!S.pts||coOff(k)) return;
       if(k==="patrol"){ ptCheck(p,now,dLat,dLng); return; }
       if(Date.now()<hwUntil) return;   // 高速利用中は、駐車禁止・乗り場の知らせも出さない
       const th=+$(G.dist).value||100;
@@ -10233,7 +10246,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
       }); });
   }
   function geoWatch(){
-    const on=(Object.keys(GEO).some(k=>!offCfg[k]&&GS[k].pts&&GS[k].pts.length)||Date.now()<hwUntil)&&navigator.geolocation&&document.visibilityState==="visible";
+    const on=(Object.keys(GEO).some(k=>!coOff(k)&&GS[k].pts&&GS[k].pts.length)||Date.now()<hwUntil)&&navigator.geolocation&&document.visibilityState==="visible";
     if(on&&geoWid==null){ geoWid=navigator.geolocation.watchPosition(pos=>{ lastPos={t:Date.now(),lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6),acc:Math.round(pos.coords.accuracy)}; geoCheck({lat:pos.coords.latitude,lng:pos.coords.longitude,spd:pos.coords.speed,hd:pos.coords.heading,t:pos.timestamp||Date.now()}); },()=>{},{enableHighAccuracy:true,maximumAge:2000,timeout:20000}); }
     else if(!on&&geoWid!=null){ navigator.geolocation.clearWatch(geoWid); geoWid=null; Object.values(GS).forEach(S=>{ S.prev={}; }); }
   }
@@ -10283,7 +10296,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     $("acBannerText").innerHTML=`<span class="ac1">🚑 事故の多い場所 あと約${Math.max(10,Math.round(d/10)*10)}m${test?`<i class="pbtest">テスト</i>`:""}</span><span class="ac2">3年で${n}件（${esc(parts)}）${c[12]?`・死亡事故${c[12]}件`:""}</span><span class="pbbtns"><button type="button" class="pbhw" data-pthw>🛣 高速利用中（通知を止める）</button><i class="pbbr"></i></span>`;
     $("acBanner").hidden=false; clearTimeout(acShow.t); acShow.t=setTimeout(()=>{ $("acBanner").hidden=true; },15000); }
   function acCheck(p){
-    if(!acCfg.near||Date.now()<hwUntil) return;
+    if(!acCfg.near||!hasCo()||Date.now()<hwUntil) return;   // 事故の多い場所の知らせも取締りと同じく会社の合言葉の人だけ（2026-12-20）
     if(!acData){ acLoad(); return; }
     if(!$("patrolBanner").hidden||!$("speedBanner").hidden) return;   // 取締りの知らせと重ねない（取締りが先）
     const now=Date.now(), th=+acCfg.dist||80, mn=+acCfg.min||10; let best=null;
