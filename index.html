@@ -103,6 +103,14 @@ textarea{width:100%;min-height:90px;font:14px/1.4 var(--num);background:var(--su
 .btn{border-radius:10px;padding:10px 14px;border:1px solid var(--line);background:var(--surface)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
+/* 復元ボタンの状態とメッセージ（2026-12-22 本人指定：押しても反応が分からない・メッセージが一番下で分かりにくい） */
+#importBtn.arm{background:#F08C00;border-color:#F08C00;color:#fff;font-weight:700}
+#importBtn.busy{opacity:.6}
+#importBtn.done{background:#2E7D32;border-color:#2E7D32;color:#fff;font-weight:700}
+.imMsg{margin-top:8px;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.5;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.imMsg.arm{border-color:#F08C00;background:color-mix(in srgb,#F08C00 12%,transparent)}
+.imMsg.ok{border-color:#2E7D32;background:color-mix(in srgb,#2E7D32 12%,transparent)}
+.imMsg.ng{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
 #sImport,#iPrompt{background:var(--pink-soft);border-color:var(--pink-line)}
 .msg{font-size:15px;color:var(--ok)}
 
@@ -963,6 +971,7 @@ body.rtfull{overflow:hidden}
         <button class="btn" id="importBtn">復元</button>
         <button class="btn" id="sampleBtn" hidden>例（10月度）を入れ直す</button>
       </div>
+      <div class="imMsg" id="imMsg" role="status" hidden></div>
       <div class="grp" id="abkBox" style="margin-top:10px">
         <h3>自動バックアップ（サーバーに預ける）</h3>
         <div class="src"><b>社員コード</b>と、自分で決めた<b>パスワード</b>で、点呼と売上のバックアップをサーバーに預けます。売上で「入庫」を押したときと、「照合済みにする（鍵をかける）」を押したときに自動で預けます。中身はこのスマホの中でパスワードで暗号化してから送るので、管理者を含め、パスワードを知らない人は見られません。最新の3回分を残します。<b>パスワードを忘れると、自分でも戻せません。</b>機種変更のときは、新しいスマホで社員コードとパスワードを入れて「サーバーから戻す」を押します。</div>
@@ -2039,7 +2048,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-22 11:52</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-22 18:41</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2809,36 +2818,44 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     document.querySelectorAll("[data-pickfor]").forEach(b=>b.onclick=()=>{ target=b.dataset.pickfor; fp.value=""; fp.click(); });
     fp.addEventListener("change",async()=>{ const file=fp.files&&fp.files[0]; if(!file||!target) return;
       try{ const t=await file.text(); $(target).value=t.trim(); $(target).dispatchEvent(new Event("input"));
-        if(target==="importBox") msg(`「${file.name}」を読み込みました。「復元」を押してください`); else $("iMsg").textContent=`「${file.name}」を読み込みました。「確かめる」を押してください`;
-      }catch(e){ if(target==="importBox") msg("ファイルを読み込めませんでした"); else $("iMsg").textContent="ファイルを読み込めませんでした"; } });
+        if(target==="importBox"){ restoreArmed=null; imBtnSet(""); imMsg(`「${file.name}」を読み込みました。「復元」を押してください`); } else $("iMsg").textContent=`「${file.name}」を読み込みました。「確かめる」を押してください`;
+      }catch(e){ if(target==="importBox") imMsg("ファイルを読み込めませんでした","ng"); else $("iMsg").textContent="ファイルを読み込めませんでした"; } });
   }
+  // 復元のメッセージは「復元」ボタンのすぐ下に、色つきの箱で出す。ボタンの色と文字も変える（2026-12-22 本人指定）
+  const imBtnSet=st=>{ const b=$("importBtn"); b.classList.remove("arm","busy","done"); if(st) b.classList.add(st);
+    b.textContent=st==="arm"?"もう一度押すと置き換えます":st==="busy"?"読んでいます…":st==="done"?"復元しました ✓":"復元"; b.disabled=st==="busy"; };
+  const imMsg=(t,kind)=>{ const m=$("imMsg"); m.textContent=t; m.className="imMsg"+(kind?" "+kind:""); m.hidden=!t; if(t) try{ m.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} };
+  ["importBox","imPass","imSetOn","imTenkoOnly"].forEach(id=>$(id).addEventListener(id==="imSetOn"||id==="imTenkoOnly"?"change":"input",()=>{ if(restoreArmed){ restoreArmed=null; imBtnSet(""); imMsg(""); } }));
   $("importBtn").onclick=async()=>{
     const text=$("importBox").value;
-    if(!text.trim()){ msg("バックアップの文字を貼り付けてください"); return; }
+    const msg=imMsg;
+    if(!text.trim()){ imBtnSet(""); msg("バックアップの文字を貼り付けるか、「ファイルから読み込む」でファイルを選んでください","ng"); return; }
+    imBtnSet("busy");
     try{
       const v=await unpackBackup(text,$("imPass").value);
       const t=Array.isArray(v)?v:v&&Array.isArray(v.tenko)?v.tenko:null; if(!t) throw new Error("bad");
       const only=$("imTenkoOnly").checked, hasU=!Array.isArray(v)&&v.uriage&&v.uriage.days, nU=hasU?Object.keys(v.uriage.days).length:0;
       const hasS=!Array.isArray(v)&&v.ls&&typeof v.ls==="object"&&Object.keys(v.ls).length>0, setOn=hasS&&!only&&$("imSetOn").checked;
       const sig=text.length+"|"+only+"|"+setOn;
-      if(restoreArmed!==sig){ restoreArmed=sig;
-        msg(`このバックアップには、点呼 ${t.length}件${hasU?`・売上 ${nU}勤務`:""}${hasS?`・設定と場所の登録 ${Object.keys(v.ls).length}項目`:"（設定は入っていない前の形）"}が入っています。${only?"点呼だけ":"点呼と売上"}${setOn?"と設定":""}を、この内容に置き換えます。よければもう一度「復元」を押してください`); return; }
+      if(restoreArmed!==sig){ restoreArmed=sig; imBtnSet("arm");
+        msg(`このバックアップには、点呼 ${t.length}件${hasU?`・売上 ${nU}勤務`:""}${hasS?`・設定と場所の登録 ${Object.keys(v.ls).length}項目`:"（設定は入っていない前の形）"}が入っています。${only?"点呼だけ":"点呼と売上"}${setOn?"と設定":""}を、この内容に置き換えます。よければ、オレンジ色になった「もう一度押すと置き換えます」を押してください`,"arm"); return; }
       restoreArmed=null;
-      if(!t.length&&only){ msg("このバックアップには点呼の記録がありません（0件）。戻しませんでした"); return; }
+      if(!t.length&&only){ imBtnSet(""); msg("このバックアップには点呼の記録がありません（0件）。戻しませんでした","ng"); return; }
       recs=t; save();
       let n="";
       if(!only&&hasU){ sales=v.uriage; saveSales(); n="、売上 "+nU+"勤務"; }
       let nS=0; if(setOn) nS=bkSettingsRestore(v.ls);
-      $("importBox").value=""; $("imPass").value=""; $("imPassF").hidden=true; render(); msg("復元しました（点呼 "+t.length+"件"+n+(only?"。売上はそのままです":"")+(nS?`、設定と場所の登録 ${nS}項目`:"")+"）"+(nS?"。設定を使うため、3秒後に開き直します。合言葉・パスワード・APIキーは入れ直してください":""));
+      $("importBox").value=""; $("imPass").value=""; $("imPassF").hidden=true; render(); imBtnSet("done"); setTimeout(()=>{ if($("importBtn").classList.contains("done")) imBtnSet(""); },8000);
+      msg("復元しました（点呼 "+t.length+"件"+n+(only?"。売上はそのままです":"")+(nS?`、設定と場所の登録 ${nS}項目`:"")+"）"+(nS?"。設定を使うため、3秒後に開き直します。合言葉・パスワード・APIキーは入れ直してください":""),"ok");
       if(nS) setTimeout(()=>location.reload(),3000);
     }catch(e){
-      const c=e.message;
-      if(c==="needpass"){ $("imPassF").hidden=false; $("imPass").focus(); msg("パスワード付きのバックアップです。パスワードを入れて、もう一度「復元」を押してください"); }
-      else if(c==="wrongpass"){ $("imPassF").hidden=false; msg("パスワードが違います"); }
-      else if(c==="old") msg("このスマホでは復元できません。OSとブラウザを最新にしてください");
+      const c=e.message; imBtnSet("");
+      if(c==="needpass"){ $("imPassF").hidden=false; $("imPass").focus(); msg("パスワード付きのバックアップです。パスワードを入れて、もう一度「復元」を押してください","ng"); }
+      else if(c==="wrongpass"){ $("imPassF").hidden=false; msg("パスワードが違います","ng"); }
+      else if(c==="old") msg("このスマホでは復元できません。OSとブラウザを最新にしてください","ng");
       // 日報の取り込み用ファイルを、ここ（バックアップの復元）で読み込んでしまったとき
-      else if(/出庫日\s*[:：]/.test(text)) msg("これは日報の取り込み用ファイルです。バックアップではありません。売上 →「日報から取り込む」→「ファイルから読み込む」で読み込んでください");
-      else msg("読み込めませんでした。コピーした文字を全部貼り付けてください");
+      else if(/出庫日\s*[:：]/.test(text)) msg("これは日報の取り込み用ファイルです。バックアップではありません。売上 →「日報から取り込む」→「ファイルから読み込む」で読み込んでください","ng");
+      else msg("読み込めませんでした。コピーした文字を全部貼り付けてください","ng");
     }
   };
   // ===== 自動バックアップ（サーバーに預ける。社員コードと本人が決めたパスワード。2026-10-26） =====
@@ -2885,7 +2902,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
       if(j.list&&j.list.length>1){ $("abkVer").innerHTML=j.list.map((a,i)=>`<option value="${i}"${i===ver?" selected":""}>${new Date(a).toLocaleString("ja-JP")}${i?"":"（最新）"}</option>`).join(""); $("abkVer").hidden=false; }
       // 読んだバックアップを、ふだんの「復元」の欄に入れて、確認してから戻す（もう一度「復元」を押すと置き換え）
       $("importBox").value=j.data; $("imPass").value=pass; $("imPassF").hidden=false; restoreArmed=null; $("importBtn").click();
-      abkMsg(`${new Date(j.at).toLocaleString("ja-JP")}に預けたバックアップを読みました。上の「復元」をもう一度押すと、この内容に置き換えます（ほかの日時のものは右の選択で選んで、もう一度「サーバーから戻す」）`);
+      abkMsg(`${new Date(j.at).toLocaleString("ja-JP")}に預けたバックアップを読みました。上のオレンジ色のボタンを押すと、この内容に置き換えます（ほかの日時のものは右の選択で選んで、もう一度「サーバーから戻す」）`);
       if(!cfg.abkId){ cfg.abkId=id; cfg.abkPass=pass; saveCfg(); }
     }catch(e){ abkMsg("通信できませんでした。電波を確認してください"); }
   };
