@@ -2039,7 +2039,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-21 16:23</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-22 11:52</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -9904,6 +9904,12 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     try{ const v=localStorage.getItem("tenko."+GEO[k].dist); if(v) $(GEO[k].dist).value=v; }catch(e){}
     $(GEO[k].dist).addEventListener("change",()=>{ try{ localStorage.setItem("tenko."+GEO[k].dist,$(GEO[k].dist).value); }catch(e){} });
     $(GEO[k].ban+"Close").onclick=()=>{ $(GEO[k].ban).hidden=true; }; });
+  // 取締りの3種類（重点取締場所・速度取締り・8月重点取締り）は、初めはチェックを外す（2026-12-22 本人指定・今までの人も1回だけ外す）。種類の名前が読めてから1回だけ
+  function ptDefOff(){ const S=GS.patrol; let done=null; try{ done=localStorage.getItem("tenko.ptDefOff1"); }catch(e){}
+    if(done||!S.groups||!S.groups.length) return;
+    S.groups.forEach((g,i)=>{ if(/重点取締|速度取締/.test(g)) S.offG[i]=true; });
+    try{ localStorage.setItem(GEO.patrol.store+"Off",JSON.stringify(S.offG)); localStorage.setItem("tenko.ptDefOff1","1"); }catch(e){} }
+  ptDefOff();
   // ===== 港区の注意地点（2026-11-15 ユーザー指示書）：掲示物の39か所。★＝網掛け（ご意見・苦情が特に多い）は赤、それ以外はオレンジ =====
   // 場所は国土地理院の住所検索で「番」まで合ったものだけ（src/minato_fetch.py → minato_spots.json を build.py が埋めこむ）。合わないものは置かない（推測しない）。
   // マイマップの駐車禁止と同じしくみ（地図・近い順・近づいたら音と帯）に、地区ごとのグループとして足す。管理者は位置を手で直せる（このスマホに覚え、書き出して全員の分に反映）
@@ -9924,7 +9930,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     if(!cfg.url) return; let at=0; try{ at=+(localStorage.getItem(GEO[k].store+"At")||0); }catch(e){}
     if(!force&&GS[k].pts&&Date.now()-at<6*3600e3) return;
     try{ const j=await post({action:GEO[k].act}); if(j&&j.ok&&Array.isArray(j.pts)){ GS[k].pts=j.pts; GS[k].groups=geoGroups(k,j.groups);
-      try{ localStorage.setItem(GEO[k].store,JSON.stringify({pts:j.pts,groups:GS[k].groups})); localStorage.setItem(GEO[k].store+"At",String(Date.now())); }catch(e){} if(k==="rest2") mzMerge(); geoWatch(); } }catch(e){}
+      try{ localStorage.setItem(GEO[k].store,JSON.stringify({pts:j.pts,groups:GS[k].groups})); localStorage.setItem(GEO[k].store+"At",String(Date.now())); }catch(e){} if(k==="rest2") mzMerge(); if(k==="patrol") ptDefOff(); geoWatch(); } }catch(e){}
   }
   function geoChime(kind){
     geoChimeAt=Date.now();
@@ -10299,7 +10305,9 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // ===== 交通事故の多い場所（2026-11-17 本人指定）。取締りの画面の地図に重ねる。データは警察庁オープンデータを加工した accidents.json =====
   // ます目（約110m四方）ごとに、種類5つ×昼夜の件数。多いほど濃い色。近づいたときの知らせは設定でオン（初めはオフ）
   const AC_KEY="tenko.acCfg", AC_KINDS=["歩行者","自転車","バイク","車どうし","単独など"];
-  let acCfg={on:false,k:[1,1,1,1,1],t:"all",near:false,min:10,dist:80}; try{ Object.assign(acCfg,JSON.parse(localStorage.getItem(AC_KEY)||"{}")); }catch(e){}
+  let acCfg={on:true,k:[1,1,1,1,1],t:"all",near:true,min:24,dist:80}; try{ Object.assign(acCfg,JSON.parse(localStorage.getItem(AC_KEY)||"{}")); }catch(e){}
+  // 初めは「地図に出す」「近づいたら知らせる」をオン、3年で24件以上・80m（2026-12-22 本人指定・今までの人も1回だけこの設定にする）
+  try{ if(!localStorage.getItem("tenko.acDef1")){ Object.assign(acCfg,{on:true,near:true,min:24,dist:80}); localStorage.setItem(AC_KEY,JSON.stringify(acCfg)); localStorage.setItem("tenko.acDef1","1"); } }catch(e){}
   let acData=null, acLy=null, acLoading=null; const acLast={};
   const acSave=()=>{ try{ localStorage.setItem(AC_KEY,JSON.stringify(acCfg)); }catch(e){} };
   function acLoad(){ if(acData) return Promise.resolve(acData);
