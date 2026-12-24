@@ -1189,7 +1189,7 @@ body.rtfull{overflow:hidden}
         </div>
         <div class="field"><label for="mBonus">うち賞与の割合（%）</label><input type="number" id="mBonus" inputmode="decimal" step="1" min="0" max="100"></div>
         <div class="field"><label for="mMax">走行距離の基本上限（km）</label><input type="number" id="mMax" inputmode="decimal" step="1" min="0"></div>
-        <div>税抜営収＝総営収（ETC・アプリ手配料を含まない）×掛け率。概算給与＝税抜営収×歩合率×（100%−賞与の割合）、賞与の積み立て＝税抜営収×歩合率×賞与の割合。6月の賞与は12月度〜5月度、12月の賞与は6月度〜11月度の積み立ての合計です。初期値は売上管理Excelと同じ 0.9・0.62、賞与の割合は10%です。会社の計算と違うときは直してください。</div>
+        <div>税抜営収＝総営収（ETC・アプリ手配料を含まない）×掛け率。概算給与＝税抜営収×歩合率×（100%−賞与の割合）、賞与の積み立て＝税抜営収×歩合率×賞与の割合。6月の賞与は12月度〜5月度、12月の賞与は6月度〜11月度の積み立ての合計です。初期値は 0.9・0.61、賞与の割合は11%です。会社の計算と違うときは直してください。</div>
       </div>
     </details>
   </div>
@@ -2048,7 +2048,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-22 18:41</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-24 22:51</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2350,9 +2350,10 @@ body.rtfull{overflow:hidden}
   // 画面に出す決済の名前。保存する値は「A:GOPAY」のまま（過去の記録・計算・日報の取り込みと合わせるため）
   // 2026-11-21 本人指定：Aを2つに分けた。A:GOPAY＝GO Pay（アプリ決済・手配料なし・初期値）、A:QR＝社内のネット/QR決済（手配料200円あり）。日報の記号はどちらも「ﾈ」。納金ではどちらも③その他未収
   const payLabel=p=>p==="A:GOPAY"?"A:GO Pay":p==="A:QR"?"A:ネット/QR":p;
-  const CAR_BASE={kinds:ALL_KINDS,pays:ALL_PAYS,appFee:200,thanks:true,rz:true,rzMustAm:90,rzMustPm:120,rzRules:null,tax:0.9,pay:0.62,bonus:0.1,maxKm:362,nokin:"10:30",kiko:"10:10",rep:21,kyGoal:130,margin:30,stay:3,viaMin:5,vias:DEFAULT_VIAS};
+  const CAR_BASE={kinds:ALL_KINDS,pays:ALL_PAYS,appFee:200,thanks:true,rz:true,rzMustAm:90,rzMustPm:120,rzRules:null,tax:0.9,pay:0.61,bonus:0.11,maxKm:362,nokin:"10:30",kiko:"10:10",rep:21,kyGoal:130,margin:30,stay:3,viaMin:5,vias:DEFAULT_VIAS};
   // アルファードはGO専用：内容は配車だけ、決済はGO Payだけ、アプリ手配料なし、連続配車なし、給与の率0.44（ユーザーの比較表）
-  const CAR_DEF={jpn:Object.assign({},CAR_BASE,{name:"JPNタクシー"}),alp:Object.assign({},CAR_BASE,{name:"アルファード（GO PREMIUM）",kinds:["配車"],pays:["A:GOPAY"],appFee:0,thanks:false,rz:false,pay:0.44})};
+  // 2026-12-24 本人指定：JPNタクシーを歩合率0.61・賞与11%にした。アルファードの賞与は明細がないので10%のまま
+  const CAR_DEF={jpn:Object.assign({},CAR_BASE,{name:"JPNタクシー"}),alp:Object.assign({},CAR_BASE,{name:"アルファード（GO PREMIUM）",kinds:["配車"],pays:["A:GOPAY"],appFee:0,thanks:false,rz:false,pay:0.44,bonus:0.1})};
   const CAR_TYPES=["jpn","alp"];
   let carsCfg=null; try{ carsCfg=JSON.parse(localStorage.getItem("tenko.cars")||"null"); }catch(e){}
   let carType="jpn"; try{ carType=localStorage.getItem("tenko.car")||"jpn"; }catch(e){} if(!CAR_DEF[carType]) carType="jpn";
@@ -3130,7 +3131,21 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   const ntDate=iso=>{ const d=new Date(iso); return isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
   // 管理者だけのお知らせ（点呼データの登録・失敗・連勤。2026-11-16）：管理者のアプリが開いたときにサーバーから受け取り、同じ枠で出す
   let admNotes=[]; try{ admNotes=JSON.parse(localStorage.getItem("tenko.admNotes")||"[]")||[]; }catch(e){}
-  const allNotices=()=>notices.concat(isAdmin()?admNotes:[]);
+  // このアプリ自身からのお知らせ（率をそろえたときなど。2026-12-24）：サーバーのお知らせと同じ枠で、一度だけ出す
+  let myNotes=[]; try{ myNotes=(JSON.parse(localStorage.getItem("tenko.myNotes")||"[]")||[]).filter(n=>new Date(n.until).getTime()>Date.now()); }catch(e){}
+  const allNotices=()=>notices.concat(myNotes,isAdmin()?admNotes:[]);
+  // 2026-12-24 本人指定：給与の率を新しい値にそろえる（一度だけ）。前に自分で直した人も含めて、歩合率と賞与の割合を消し、車種の値に戻す
+  // （JPNタクシー 0.61・11%、アルファード 0.44・10%。管理者の「車種の設定」があればその値）。掛け率・距離・目標はそのまま。
+  // そろえた印 rateV は売上のデータ（sales.cfg）に入れる。印があれば二回目からは何もしない。そのあと各自が直すのは自由（固定しない）
+  { const RATE_V=1;
+    if(!(sales.cfg&&+sales.cfg.rateV>=RATE_V)){
+      const had=Object.keys(sales.days||{}).length>0, c=Object.assign({},sales.cfg||{});
+      delete c.pay; delete c.bonus; c.rateV=RATE_V; sales.cfg=c;
+      if(salesWrite()&&had){
+        const id="rate"+RATE_V, now=new Date();
+        if(!myNotes.some(n=>n.id===id)){
+          myNotes.push({id,at:now.toISOString(),until:new Date(now.getTime()+30*864e5).toISOString(),my:1,text:"給与の率（歩合率・賞与の割合）を新しい値にそろえました。必要なら「売上」の月度の「計算の設定」で直せます。"});
+          try{ localStorage.setItem("tenko.myNotes",JSON.stringify(myNotes)); }catch(e){} } } } }
   async function loadAdminNotes(){
     if(!cfg.url||!isAdmin()) return;
     try{ const j=await post({action:"admin",op:"notes",adminPass:cfg.apass}); if(!j||!j.ok||!Array.isArray(j.notes)) return;
@@ -3144,7 +3159,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const rd=noticeRead(), now=Date.now(), x=allNotices().filter(n=>!rd.includes(n.id)&&new Date(n.until).getTime()>now).slice(-1)[0];   // 古いものから順に1つずつ
     const box=$("noticePop"); if(!box) return;
     if(!x){ box.hidden=true; return; }
-    noticeFs(0); $("noticeText").textContent=x.text; $("noticeDate").textContent=`${ntDate(x.at)} ${x.adm?"点呼データ（管理者だけ）":"管理者から"}`;
+    noticeFs(0); $("noticeText").textContent=x.text; $("noticeDate").textContent=`${ntDate(x.at)} ${x.adm?"点呼データ（管理者だけ）":x.my?"アプリから":"管理者から"}`;
     box.hidden=false;
     $("noticeOk").onclick=()=>{ const r=noticeRead(); if(!r.includes(x.id)) r.push(x.id); try{ localStorage.setItem("tenko.noticeRead",JSON.stringify(r.slice(-50))); }catch(e){} box.hidden=true; renderNoticeCard(); setTimeout(showNotice,300); };
   }
@@ -3177,6 +3192,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     }catch(e){}
   }
   setTimeout(loadCars,800);
+  if(myNotes.length) setTimeout(()=>{ showNotice(); renderNoticeCard(); },600);   // このアプリからのお知らせ（サーバーにつながらなくても出す）
 
   // ===== 管理者（グループと合言葉の管理。管理者の合言葉を知っている人だけ） =====
   const isAdmin=()=>!!cfg.apass&&cfg.admin===true;
