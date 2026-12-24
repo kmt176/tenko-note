@@ -1188,8 +1188,9 @@ body.rtfull{overflow:hidden}
           <div class="field"><label for="mPay">歩合率（給与＋賞与）</label><input type="number" id="mPay" inputmode="decimal" step="0.01" min="0" max="1"></div>
         </div>
         <div class="field"><label for="mBonus">うち賞与の割合（%）</label><input type="number" id="mBonus" inputmode="decimal" step="1" min="0" max="100"></div>
+        <div class="field" id="mKouF"><label for="mKou">公出の日の率（公出出勤手当）</label><input type="number" id="mKou" inputmode="decimal" step="0.01" min="0" max="1"></div>
         <div class="field"><label for="mMax">走行距離の基本上限（km）</label><input type="number" id="mMax" inputmode="decimal" step="1" min="0"></div>
-        <div>税抜営収＝総営収（ETC・アプリ手配料を含まない）×掛け率。概算給与＝税抜営収×歩合率×（100%−賞与の割合）、賞与の積み立て＝税抜営収×歩合率×賞与の割合。6月の賞与は12月度〜5月度、12月の賞与は6月度〜11月度の積み立ての合計です。初期値は 0.9・0.61、賞与の割合は11%です。会社の計算と違うときは直してください。</div>
+        <div>税抜営収＝総営収（ETC・アプリ手配料を含まない）×掛け率。普通の日：概算給与＝税抜営収×歩合率×（100%−賞与の割合）、賞与の積み立て＝税抜営収×歩合率×賞与の割合。公出の日：概算給与＝税抜営収×公出の率（賞与には入れない）。公出の日は、点呼時間の勤務の「公休出勤（公出）」の印で見分けます。10月の賞与は4月度〜9月度、4月の賞与は10月度〜3月度の積み立ての合計です。初期値は 0.9・0.61、賞与の割合は12%、公出の率は0.63です（アルファードは公出の日も普通の日と同じ計算）。会社の計算と違うときは直してください。</div>
       </div>
     </details>
   </div>
@@ -2048,7 +2049,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-24 22:51</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-25 00:23</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2134,7 +2135,7 @@ body.rtfull{overflow:hidden}
           <li><b>見る</b>：「全画面で見る」で画面いっぱいに広がります（「閉じる」で戻る）。1つの乗車だけ見るときは、欄の選択で「No.○」を選ぶか、乗車の一覧の「ルート ›」を押します。乗車〜降車の道とその区間の距離が出ます。</li>
         </ol>
         <small>ルートはこのスマホの中だけに保存し、どこにも送りません。書き出したファイルには全期間の移動の記録が入っているので、読み込んだあとは人に渡さず、要らなければ消してください。距離は約1分ごとの位置から出すので、メーターより少し短く出ます。</small></dd>
-      <dt>月度の集計</dt><dd>上の「月度の集計」で、月度（締め日ごと）の税抜営収・概算給与・賞与積立（6月度と12月度は半年分の賞与見込みも）・時間帯別の売上・決済別・納金の合計と、勤務ごとの一覧を見られます。率は一番下の「計算の設定」で変えられます。いちばん上に<b>目標（税抜営収）</b>を入れると、残りの勤務（点呼時間の今日以降の予定）で1勤務いくら必要かと、今のペースの見込みを出します。</dd>
+      <dt>月度の集計</dt><dd>上の「月度の集計」で、月度（締め日ごと）の税抜営収・概算給与・賞与積立（9月度と3月度は半年分の賞与見込みも。公出の日は別の率で、賞与には入れません）・時間帯別の売上・決済別・納金の合計と、勤務ごとの一覧を見られます。率は一番下の「計算の設定」で変えられます。いちばん上に<b>目標（税抜営収）</b>を入れると、残りの勤務（点呼時間の今日以降の予定）で1勤務いくら必要かと、今のペースの見込みを出します。</dd>
       <dt>営業分析</dt><dd>上の「営業分析」で、1時間あたりの売上（休憩・回送を除いた時間で計算。1勤務あたりの回送・休憩の平均も）、日ごとの内訳（プルダウンで日を選ぶ）、曜日別・時間帯×曜日・乗車の多い場所・降ろしたあと次が早い場所・営業のしかた別（連続配車／配車／手上げ／乗り場）・乗車時間の長さ別・天気別の傾向と、1万円以上の乗車の一覧を見られます。期間は「この月度」「直近3か月」「全部」から選べます。金額はETC・アプリ手配料を除いたメーター料金の税抜です。</dd>
       <dt>過去の分をまとめて取り込む</dt><dd>「日報から取り込む」には、何日分でも続けて貼り付けられます（「出庫日:」ごとに1日）。「業務前点呼: 12:56」「業務後点呼: 08:48」の行があれば、点呼時間にその日の勤務がなくても作って取り込みます。すでに記録がある日は取り込みません。</dd>
     </dl>
@@ -2350,10 +2351,12 @@ body.rtfull{overflow:hidden}
   // 画面に出す決済の名前。保存する値は「A:GOPAY」のまま（過去の記録・計算・日報の取り込みと合わせるため）
   // 2026-11-21 本人指定：Aを2つに分けた。A:GOPAY＝GO Pay（アプリ決済・手配料なし・初期値）、A:QR＝社内のネット/QR決済（手配料200円あり）。日報の記号はどちらも「ﾈ」。納金ではどちらも③その他未収
   const payLabel=p=>p==="A:GOPAY"?"A:GO Pay":p==="A:QR"?"A:ネット/QR":p;
-  const CAR_BASE={kinds:ALL_KINDS,pays:ALL_PAYS,appFee:200,thanks:true,rz:true,rzMustAm:90,rzMustPm:120,rzRules:null,tax:0.9,pay:0.61,bonus:0.11,maxKm:362,nokin:"10:30",kiko:"10:10",rep:21,kyGoal:130,margin:30,stay:3,viaMin:5,vias:DEFAULT_VIAS};
+  const CAR_BASE={kinds:ALL_KINDS,pays:ALL_PAYS,appFee:200,thanks:true,rz:true,rzMustAm:90,rzMustPm:120,rzRules:null,tax:0.9,pay:0.61,bonus:0.12,kou:0.63,maxKm:362,nokin:"10:30",kiko:"10:10",rep:21,kyGoal:130,margin:30,stay:3,viaMin:5,vias:DEFAULT_VIAS};
   // アルファードはGO専用：内容は配車だけ、決済はGO Payだけ、アプリ手配料なし、連続配車なし、給与の率0.44（ユーザーの比較表）
   // 2026-12-24 本人指定：JPNタクシーを歩合率0.61・賞与11%にした。アルファードの賞与は明細がないので10%のまま
-  const CAR_DEF={jpn:Object.assign({},CAR_BASE,{name:"JPNタクシー"}),alp:Object.assign({},CAR_BASE,{name:"アルファード（GO PREMIUM）",kinds:["配車"],pays:["A:GOPAY"],appFee:0,thanks:false,rz:false,pay:0.44,bonus:0.1})};
+  // 2026-12-25 本人指定（給与明細・賞与明細に合わせた）：公出の日は概算給与＝税抜営収×kou（0.63・公出出勤手当）で賞与に入れない。普通の日の賞与は12%。
+  //   アルファードは明細がないので kou:null（公出の日も普通の日と同じ計算）
+  const CAR_DEF={jpn:Object.assign({},CAR_BASE,{name:"JPNタクシー"}),alp:Object.assign({},CAR_BASE,{name:"アルファード（GO PREMIUM）",kinds:["配車"],pays:["A:GOPAY"],appFee:0,thanks:false,rz:false,pay:0.44,bonus:0.1,kou:null})};
   const CAR_TYPES=["jpn","alp"];
   let carsCfg=null; try{ carsCfg=JSON.parse(localStorage.getItem("tenko.cars")||"null"); }catch(e){}
   let carType="jpn"; try{ carType=localStorage.getItem("tenko.car")||"jpn"; }catch(e){} if(!CAR_DEF[carType]) carType="jpn";
@@ -3137,14 +3140,16 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   // 2026-12-24 本人指定：給与の率を新しい値にそろえる（一度だけ）。前に自分で直した人も含めて、歩合率と賞与の割合を消し、車種の値に戻す
   // （JPNタクシー 0.61・11%、アルファード 0.44・10%。管理者の「車種の設定」があればその値）。掛け率・距離・目標はそのまま。
   // そろえた印 rateV は売上のデータ（sales.cfg）に入れる。印があれば二回目からは何もしない。そのあと各自が直すのは自由（固定しない）
-  { const RATE_V=1;
+  // 2026-12-25 本人指定：公出を分けたので、もう一度だけそろえる（印2。前回そろえた人も）。前回のお知らせがまだ残っていたら、新しいほうだけにする
+  { const RATE_V=2;
     if(!(sales.cfg&&+sales.cfg.rateV>=RATE_V)){
       const had=Object.keys(sales.days||{}).length>0, c=Object.assign({},sales.cfg||{});
       delete c.pay; delete c.bonus; c.rateV=RATE_V; sales.cfg=c;
       if(salesWrite()&&had){
         const id="rate"+RATE_V, now=new Date();
         if(!myNotes.some(n=>n.id===id)){
-          myNotes.push({id,at:now.toISOString(),until:new Date(now.getTime()+30*864e5).toISOString(),my:1,text:"給与の率（歩合率・賞与の割合）を新しい値にそろえました。必要なら「売上」の月度の「計算の設定」で直せます。"});
+          myNotes=myNotes.filter(n=>!/^rate\d+$/.test(n.id));
+          myNotes.push({id,at:now.toISOString(),until:new Date(now.getTime()+30*864e5).toISOString(),my:1,text:"給与の計算を明細に合わせました（公出の日は別の率、賞与は4月と10月）。歩合率・賞与の割合を新しい値にそろえました。必要なら「売上」の月度の「計算の設定」で直せます。"});
           try{ localStorage.setItem("tenko.myNotes",JSON.stringify(myNotes)); }catch(e){} } } } }
   async function loadAdminNotes(){
     if(!cfg.url||!isAdmin()) return;
@@ -3200,7 +3205,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   // 管理者が決める項目の一覧（車種ごと）
   const CAR_ITEMS=[["#","乗車"],["kinds","選べる内容","multi",ALL_KINDS],["pays","選べる決済（1つだけなら選ぶ欄を出さない）","multi",ALL_PAYS],["appFee","アプリ手配料（社内決済・円、0＝使わない）","num"],["thanks","サンキューチケットのチェックを使う","bool"],
     ["#","連続配車"],["rz","連続配車のボタン・画面を使う","bool"],["rzMustAm","1乗務の必須・コアタイム朝（6〜10時・分）","num"],["rzMustPm","1乗務の必須・コアタイム夕方（16〜20時・分）","num"],["rzRules","週の目標（1行に「開始の月曜 しかた %」。しかたは 出庫〜入庫 か 8〜10時）","rules"],
-    ["#","売上"],["tax","税抜の掛け率","num"],["pay","給与の率","num"],["bonus","賞与積立（%）","pct"],["maxKm","走行距離の上限（km）","num"],
+    ["#","売上"],["tax","税抜の掛け率","num"],["pay","給与の率","num"],["bonus","賞与積立（%）","pct"],["kou","公出の日の率（空＝普通の日と同じ計算）","numopt"],["maxKm","走行距離の上限（km）","num"],
     ["#","点呼・納金"],["nokin","納金〆","time"],["kiko","帰庫の目安","time"],["kyGoal","休憩の合計の目安（隔日勤務・分。130＝2時間10分）","num"],["rep","報告書が要る拘束時間（時間）","num"],
     ["#","ロング判定の初期値"],["margin","余裕（分）","num"],["stay","目的地での降車（分）","num"],["viaMin","給油（分）","num"],["vias","給油所（1行に1か所）","lines"]];
   const rulesTxt=rs=>(rs||[]).map(r=>`${r.from} ${r.type==="am"?"8〜10時":"出庫〜入庫"} ${r.pct}`).join("\n");
@@ -3230,6 +3235,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
           o[k]=rs.length?rs.sort((a,b)=>a.from<b.from?-1:1):null; }
         else if(ty==="time"){ if(hm2m(els[0].value)==null) err=`${o.name}：「${label}」の時刻を入れてください`; o[k]=els[0].value; }
         else if(ty==="pct") o[k]=(+els[0].value||0)/100;
+        else if(ty==="numopt"){ const v=els[0].value.trim(); if(v!==""&&!isFinite(+v)) err=`${o.name}：「${label}」を数字で入れてください`; o[k]=v===""?null:+v; }
         else { const v=els[0].value; if(v===""||!isFinite(+v)) err=`${o.name}：「${label}」を数字で入れてください`; o[k]=+v; } });
       out[t]=o; });
     return {cars:out,err};
@@ -7166,7 +7172,13 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   // ---- 月度の集計 ----
   let mIdx=-1, sView="day";
   try{ sView=localStorage.getItem("tenko.sview")||"day"; }catch(e){}
-  const salesCfg=()=>{ const c=car(); return Object.assign({tax:c.tax,pay:c.pay,bonus:c.bonus,maxKm:c.maxKm},sales.cfg||{}); };   // 自分で変えた値があればそれ、なければ車種の初期値
+  const salesCfg=()=>{ const c=car(), o=Object.assign({tax:c.tax,pay:c.pay,bonus:c.bonus,maxKm:c.maxKm},sales.cfg||{});   // 自分で変えた値があればそれ、なければ車種の初期値
+    // 公出の率：車種が使わない（アルファード）ときは null＝普通の日と同じ計算。使う車種では、自分で直した値か車種の値（2026-12-25）
+    o.kou=c.kou==null?null:(sales.cfg&&sales.cfg.kou!=null&&isFinite(+sales.cfg.kou)?+sales.cfg.kou:+c.kou); return o; };
+  // 概算給与・賞与積立（2026-12-25 本人指定・給与明細に合わせた）。普通の日：税抜×歩合率×（1−賞与の割合）、賞与＝税抜×歩合率×賞与の割合。
+  // 公出の日（点呼の勤務の「公休出勤（公出）」の印）：税抜×公出の率（公出出勤手当）。賞与には入れない。xs は shiftSales の結果の並び
+  function payParts(xs,cf){ let reg=0,kou=0,nk=0; xs.forEach(x=>{ if(cf.kou!=null&&isKode(x.k)){ kou+=x.amt; nk++; } else reg+=x.amt; });
+    reg*=cf.tax; kou*=cf.tax; return {reg,kou,nk,salary:reg*cf.pay*(1-cf.bonus)+(cf.kou!=null?kou*cf.kou:0),bonus:reg*cf.pay*cf.bonus}; }
   // 時間帯別（乗車した時刻の時）のメーター料金。並びは11時台〜翌10時台（売上管理Excelの「当月設定」と同じ）
   const HOURS=[...Array(24)].map((_,i)=>(i+11)%24);
   function hourly(d){
@@ -7260,18 +7272,26 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const keys=[...new Set([...Object.keys(sales.days),...recs.map(r=>r.date)])].filter(k=>k>=P.start&&k<=P.end);
     return keys.map(shiftSales).filter(x=>x.has).reduce((a,x)=>a+x.amt,0)*salesCfg().tax;
   }
+  // 月度の賞与積立（公出の日は入れない。2026-12-25）
+  function periodBonus(i){
+    const P=PERIODS[i]; if(!P) return 0;
+    const keys=[...new Set([...Object.keys(sales.days),...recs.map(r=>r.date)])].filter(k=>k>=P.start&&k<=P.end);
+    return payParts(keys.map(shiftSales).filter(x=>x.has),salesCfg()).bonus;
+  }
+  // 半年分の賞与見込み（2026-12-25 本人指定・賞与明細と通帳で確かめた）：4月度〜9月度→10月に支給、10月度〜3月度→4月に支給。i は9月度か3月度
+  const halfBonus=i=>{ let b=0; for(let j=i-5;j<=i;j++) b+=periodBonus(j); return b; };
   // 合計の表（月度・年間で同じもの）
   function mSumHtml(done,cf,bonusRow,extra){
     const tot=done.reduce((a,x)=>a+x.amt,0), cnt=done.reduce((a,x)=>a+x.cnt,0);
     const nokin=done.reduce((a,x)=>a+(x.st.nokin||0),0), locked=done.filter(x=>x.d.locked).length;
     const hai=done.reduce((a,x)=>a+x.s.haisha,0), nag=done.reduce((a,x)=>a+x.s.nagashi,0), ren=done.reduce((a,x)=>a+x.s.renzoku,0), nor=done.reduce((a,x)=>a+x.s.noriba,0);
     const pay={}; done.forEach(x=>Object.entries(x.s.byPay).forEach(([p,a])=>pay[p]=(pay[p]||0)+a));
-    const est=done.some(x=>x.est), net=tot*cf.tax, bonusNow=net*cf.pay*cf.bonus;
+    const est=done.some(x=>x.est), net=tot*cf.tax, pp=payParts(done,cf), bonusNow=pp.bonus;
     return `<div class="row"><span>税抜営収${est?"<small style='font-size:13px;color:var(--muted)'>※見込みを含む</small>":""}</span><span class="total num">${yen(net)}<small style="font-size:16px;color:var(--muted)"> 円</small></span></div>
       <div class="sumgrid">
         <div><span class="h">勤務</span><span class="v num">${done.length}回</span></div>
         <div><span class="h">1勤務平均</span><span class="v num">${done.length?yen(net/done.length):"—"}</span></div>
-        <div><span class="h">概算給与</span><span class="v num">${yen(net*cf.pay*(1-cf.bonus))}</span></div>
+        <div><span class="h">概算給与</span><span class="v num">${yen(pp.salary)}${pp.nk?`<small style="display:block;font-size:13px;color:var(--muted)">うち公出${pp.nk}回 ${yen(pp.kou*cf.kou)}</small>`:""}</span></div>
         <div><span class="h">賞与積立</span><span class="v num">${yen(bonusNow)}</span></div>
         <div><span class="h">総営収</span><span class="v num">${yen(tot)}</span></div>
         ${(w=>w.work?`<div><span class="h">実車率（時間）</span><span class="v num">${pct(w.eig/w.work)}</span></div>
@@ -7296,10 +7316,12 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const keys=[...new Set([...Object.keys(sales.days),...recs.map(r=>r.date)])].filter(k=>k>=P.start&&k<=P.end).sort();
     const rows=keys.map(shiftSales).filter(x=>x.has||recs.some(r=>r.date===x.k));
     const done=rows.filter(x=>x.has), net=done.reduce((a,x)=>a+x.amt,0)*cf.tax;
-    // 6月度は12月度〜5月度、12月度は6月度〜11月度の積み立てを、その月の賞与見込みとして出す
-    const bonusRow=P.m===6||P.m===12?(()=>{ let b=0; for(let i=mIdx-6;i<mIdx;i++) b+=periodNet(i)*cf.pay*cf.bonus;
-      return `<div class="row" style="margin-top:8px"><span>${P.m}月の賞与見込み<small style="font-size:13px;color:var(--muted)">（${P.m===6?"12月度〜5月度":"6月度〜11月度"}）</small></span><span class="num" style="font-size:22px;font-weight:700">${yen(b)}<small style="font-size:14px;color:var(--muted)"> 円</small></span></div>`; })():"";
-    yuFreeze(); $("mSum").innerHTML=mSumHtml(done,cf,bonusRow,yuMonthHtml(P,cf,net)+kenMonthHtml(P));   // 有給の分は別に出す（2026-11-26）・研修の日当も別に出す（2026-12-03）
+    // 9月度は4月度〜9月度（10月に支給）、3月度は10月度〜3月度（4月に支給）の積み立てを、賞与見込みとして出す（2026-12-25 本人指定）
+    const bonusRow=P.m===9||P.m===3?(()=>{ const b=halfBonus(mIdx);
+      return `<div class="row" style="margin-top:8px"><span>${P.m===9?10:4}月の賞与見込み<small style="font-size:13px;color:var(--muted)">（${P.m===9?"4月度〜9月度":"10月度〜3月度"}）</small></span><span class="num" style="font-size:22px;font-weight:700">${yen(b)}<small style="font-size:14px;color:var(--muted)"> 円</small></span></div>`; })():"";
+    // 公出の印の付け忘れ（2026-12-25 本人指定）：勤務が13回以上あるのに、公出の印が1つもない月度に小さく知らせる（公出の率を使う車種だけ）
+    const kouMiss=cf.kou!=null&&done.length>=13&&!keys.some(isKode)?`<div class="src" id="mKouMiss" style="margin-top:6px;color:var(--warn)">⚠ この月度は${done.length}勤務ありますが、公出の印が1つもありません。公出の印を付け忘れていませんか（点呼時間の勤務の「公休出勤（公出）」）</div>`:"";
+    yuFreeze(); $("mSum").innerHTML=mSumHtml(done,cf,bonusRow,kouMiss+yuMonthHtml(P,cf,net)+kenMonthHtml(P));   // 有給の分は別に出す（2026-11-26）・研修の日当も別に出す（2026-12-03）
     // 時間帯別：詳細入力の勤務だけで、1勤務あたりの平均と合計
     const hd=done.filter(x=>x.d.mode!=="simple"&&x.d.rides.some(r=>!isEv(r.kind)));
     const hs=Array(24).fill(0); hd.forEach(x=>hourly(x.d).forEach((v,h)=>hs[h]+=v));
@@ -7333,6 +7355,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     if(document.activeElement!==$("mTax")) $("mTax").value=cf.tax;
     if(document.activeElement!==$("mPay")) $("mPay").value=cf.pay;
     if(document.activeElement!==$("mBonus")) $("mBonus").value=Math.round(cf.bonus*1000)/10;
+    $("mKouF").hidden=cf.kou==null; if(cf.kou!=null&&document.activeElement!==$("mKou")) $("mKou").value=cf.kou;   // 公出の率を使わない車種（アルファード）は出さない
     if(document.activeElement!==$("mMax")) $("mMax").value=cf.maxKm;
   }
   // ---- 年間の集計（1月度〜12月度。2026-11-09 ユーザー指定） ----
@@ -7359,10 +7382,10 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const pNet=prev.reduce((a,x)=>a+x.amt,0)*cf.tax;
     const cmp=pNet>0&&net>0?`<div class="row" style="margin-top:8px"><span>前の年と比べて<small style="font-size:13px;color:var(--muted)">（${lastM===12?"1年分":`1月度〜${lastM}月度`}どうし）</small></span><span class="num" style="font-size:20px;font-weight:700;color:${net>=pNet?"var(--ok)":"var(--warn)"}">${net>=pNet?"+":"−"}${yen(Math.abs(net-pNet))}円<small style="font-size:14px;color:var(--muted)">（${Math.round(net/pNet*100)}%）</small></span></div>
       <div class="src">${yNow-1}年の同じ時期：税抜営収 ${yen(pNet)}円・${prev.length}勤務・1勤務平均 ${yen(pNet/prev.length)}円</div>`:"";
-    // この年に出る賞与（6月＝前の年の12月度〜5月度、12月＝6月度〜11月度の積み立て）
-    const bon=m=>{ const i=PERIODS.findIndex(p=>p.y===yNow&&p.m===m); if(i<0) return null; let b=0; for(let j=i-6;j<i;j++) b+=periodNet(j)*cf.pay*cf.bonus; return b; };
-    const b6=bon(6), b12=bon(12);
-    const bonusRow=(b6||b12)?`<div class="row" style="margin-top:8px"><span>この年の賞与見込み<small style="font-size:13px;color:var(--muted)">（6月 ${yen(b6||0)}・12月 ${yen(b12||0)}）</small></span><span class="num" style="font-size:22px;font-weight:700">${yen((b6||0)+(b12||0))}<small style="font-size:14px;color:var(--muted)"> 円</small></span></div>`:"";
+    // この年に出る賞与（4月＝前の年の10月度〜3月度、10月＝4月度〜9月度の積み立て。2026-12-25 本人指定）
+    const bon=m=>{ const i=PERIODS.findIndex(p=>p.y===yNow&&p.m===m); return i<0?null:halfBonus(i); };
+    const b4=bon(3), b10=bon(9);
+    const bonusRow=(b4||b10)?`<div class="row" style="margin-top:8px"><span>この年の賞与見込み<small style="font-size:13px;color:var(--muted)">（4月 ${yen(b4||0)}・10月 ${yen(b10||0)}）</small></span><span class="num" style="font-size:22px;font-weight:700">${yen((b4||0)+(b10||0))}<small style="font-size:14px;color:var(--muted)"> 円</small></span></div>`:"";
     $("mSum").innerHTML=done.length?mSumHtml(done,cf,bonusRow,cmp):`<div class="geo">${yNow}年の売上の記録はまだありません</div>`;
     const hd=done.filter(x=>x.d.mode!=="simple"&&x.d.rides.some(r=>!isEv(r.kind)));
     const hs=Array(24).fill(0); hd.forEach(x=>hourly(x.d).forEach((v,h)=>hs[h]+=v));
@@ -7419,9 +7442,9 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   $("mPick").addEventListener("change",()=>{ if(mUnit==="y") yNow=+$("mPick").value; else mIdx=+$("mPick").value; renderMonth(); });
   $("mMax").addEventListener("change",()=>{ const v=+$("mMax").value; if(v>0){ sales.cfg=Object.assign(salesCfg(),{maxKm:v}); saveSales(); } renderMonth(); });
   $("mBonus").addEventListener("change",()=>{ const v=+$("mBonus").value; if($("mBonus").value!==""&&v>=0&&v<=100){ sales.cfg=Object.assign(salesCfg(),{bonus:v/100}); saveSales(); } renderMonth(); });
-  ["mTax","mPay"].forEach(id=>$(id).addEventListener("change",()=>{
+  ["mTax","mPay","mKou"].forEach(id=>$(id).addEventListener("change",()=>{
     const v=+$(id).value; if(!(v>0&&v<=1)){ renderMonth(); return; }
-    sales.cfg=Object.assign(salesCfg(),{[id==="mTax"?"tax":"pay"]:v}); saveSales(); renderMonth();
+    sales.cfg=Object.assign(salesCfg(),{[id==="mTax"?"tax":id==="mPay"?"pay":"kou"]:v}); saveSales(); renderMonth();
   }));
   // ---- 営業分析：曜日・時間帯・場所・営業のしかた・天気。金額はメーター料金（ETC・アプリ手配料を除く）を税抜にしたもの ----
   let aRange="p"; try{ aRange=localStorage.getItem("tenko.arange")||"p"; }catch(e){}
@@ -10592,7 +10615,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 保存したデータをスマホが勝手に消さないよう依頼する（対応していない機種では何もしない）
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   // 計算の自動試験の入口（tests	est_calc.py が使う）。このパソコンで試すとき（localhost）だけ出し、公開のページでは出さない（2026-11-10）
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null,importPrompt:typeof importPrompt==="function"?importPrompt:null,GS,ptCheck};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,periodBonus,halfBonus,payParts,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null,importPrompt:typeof importPrompt==="function"?importPrompt:null,GS,ptCheck};
   renderLinks();
   if(PROD) $("lResult").innerHTML=`<div class="geo">目的地を入れて「時間を調べる」を押すと、行きと帰り（高速・一般道）の時間と、業務後点呼の期限に間に合うかをここに出します。${cfg.pass?"":"<br>はじめに、下の「仲間用の合言葉」で合言葉を入れてください。"}</div>`;
   else showDemo();
