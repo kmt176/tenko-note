@@ -2049,7 +2049,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-25 00:23</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-25 00:57</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -7467,7 +7467,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const perH=(fare,min)=>min>0?fare*cf.tax/(min/60):0;
     let html=`<div class="src" style="margin:4px 2px 8px">${xs.length}勤務（${md(xs[0].k)}〜${md(xs[xs.length-1].k)}）。金額はETC・アプリ手配料を除いたメーター料金の税抜です。${xs.length<20?"勤務が少ないうちは、参考程度に見てください。":""}</div>`;
     const anOn=isAdmin(); let anData=null;
-    if(anOn){ anData=anBuild(xs); html+=anHtml(anData); html+=`<h2 style="margin:18px 4px 6px;font-size:16px">これまでの分析</h2>`; }
+    if(anOn){ anData=anBuild(xs); html+=anHtml(anData); owXs=xs; html+=`<section class="card" id="owCard"></section>`; html+=`<h2 style="margin:18px 4px 6px;font-size:16px">これまでの分析</h2>`; }
 
     // 1時間あたりの売上（休憩・回送を除いた時間で、この期間の合計から計算）。回送・休憩そのものの合計時間も合わせて見る
     { let tWork=0,tNet=0,tKaiso=0,tKyukei=0;
@@ -7530,7 +7530,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
       longs.sort((a,b)=>a.k!==b.k?(a.k<b.k?1:-1):b.r.on-a.r.on);
       html+=card("長距離（1万円以上）が出た条件",longs.length?`<div style="overflow-x:auto"><table class="cmpt"><tbody>${longs.slice(0,30).map(({k,r})=>`<tr><td class="num">${md(k)}（${dow(k)}）</td><td class="num">${tm(r.on)}</td><td>${esc(r.kind)}</td><td class="num">${yen(r.amt)}円</td><td>${esc(r.onAddr||r.nOnAddr||"")}${r.offAddr||r.nOffAddr?" → "+esc(r.offAddr||r.nOffAddr):""}</td></tr>`).join("")}</tbody></table></div>${longs.length>30?`<div class="src">他${longs.length-30}件（新しい順の上位だけ表示しています）</div>`:""}`:`<div class="geo">この期間に1万円以上の乗車はまだありません</div>`,"1万円以上になった乗車の一覧（新しい順）。時間帯・場所・内容（配車／手上げ／乗り場など）から、出やすい条件を見つけてください。"); }
     B.innerHTML=html;
-    if(anOn){ anAfter(anData); shareAuto(); }
+    if(anOn){ anAfter(anData); shareAuto(); owRender(); }
     // 日ごとの内訳プルダウン：選んだ日の時間あたり・回送・休憩を出す（最新の日を初期表示）
     function renderADay(k){
       const el=$("aDayDetail"); if(!el||!k) return;
@@ -7546,14 +7546,74 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     if($("aDaySel")){ renderADay($("aDaySel").value); $("aDaySel").onchange=()=>renderADay($("aDaySel").value); }
   }
 
+  // ===== 降ろしたあと、次のお客さんまでの空き時間（管理者だけ・試験。2026-12-25 本人指定） =====
+  // このスマホの売上の記録（自分の乗務）だけを使う。サーバーには送らない。営業分析の共有URLにも入れない。
+  // 空き時間＝降車から次の乗車まで（分）から、その間の休憩・回送の時間を引いたもの。勤務の最後の降車（次がない）と、3時間以上は数えない。
+  // 降ろした場所は「区・町」（住所の町名。住所がなくGPSだけなら places.json のいちばん近い町）。23区などの外は「神奈川方面」など
+  let owPlaces=null, owBusy=false, owXs=[], owMode="all", owVal="", owWard=false;
+  async function owLoadPlaces(){ if(owPlaces||owBusy) return; owBusy=true;
+    try{ const r=await fetch("places.json"); if(r.ok) owPlaces=await r.json(); }catch(e){} owBusy=false; if(owPlaces&&$("owCard")) owRender(); }
+  const OW_T=[0,3,6,9,12,15,18,21], OW_M=[["初","月初（1〜10日）"],["中","中旬（11〜24日）"],["末","月末（25日〜）"]];
+  const owTerm=k=>{ const d=+k.slice(8,10); return d<=10?"初":d<=24?"中":"末"; };
+  function owPlace(r){
+    const a=normTown(r.offAddr||r.nOffAddr||""), P=owPlaces&&owPlaces.p||{}, wards=owPlaces&&owPlaces.wards||[];
+    if(a){ const w=wards.find(x=>a.startsWith(x))||(/^([^\d]{1,4}区)/.exec(a)||[])[1];
+      if(w&&(wards.includes(w)||!wards.length)){ const t=(a.slice(w.length).match(/^[^\d\-−‐ー－]+/)||[""])[0].replace(/(番地|番|号|字)$/,""); return {ward:w,town:t}; }
+      const h=anHomen(a); return {ward:h==="23区内"?(/^([^\d]{1,4}区)/.exec(a)||[,h])[1]:h,town:""}; }
+    const p=r.offPos; if(!p||!isFinite(+p.lat)||!isFinite(+p.lng)||!owPlaces) return null;
+    let best=null; Object.entries(P).forEach(([w,v])=>(v.town||[]).forEach(([n,la,ln])=>{ const d=distM([+p.lat,+p.lng],[la,ln]); if(!best||d<best.d) best={ward:w,town:n,d}; }));
+    return best&&best.d<=2000?{ward:best.ward,town:best.town}:null;
+  }
+  function owWaits(xs){
+    const out=[];
+    xs.forEach(x=>{ const rows=dayCalc(x.d).rows, rides=rows.filter(r=>isRide(r)&&r.on!=null);
+      const ex=x.d.rides.filter(r=>(r.kind==="休憩"||r.kind==="回送")&&r.on!=null&&r.off!=null&&r.off>r.on).map(r=>[r.on,r.off]).sort((a,b)=>a[0]-b[0]);
+      rides.forEach((r,i)=>{ const nx=rides[i+1]; if(!nx||r.off==null) return;
+        const a=r.off, b=nx.on; if(!(b>=a)) return;
+        let cut=0, cur=a; ex.forEach(([s,e])=>{ const s2=Math.max(s,cur), e2=Math.min(e,b); if(e2>s2){ cut+=e2-s2; cur=e2; } });   // 重なった休憩・回送は二重に引かない
+        const w=b-a-cut; if(w<0||w>=180) return;
+        out.push({k:x.k,w:dow(x.k),term:owTerm(x.k),band:Math.floor((((a%1440)+1440)%1440)/180)*3,place:owPlace(r),wait:w}); }); });
+    return out;
+  }
+  function owAgg(list,mode,val,byWard,min){
+    const g={}; let unk=0;
+    list.filter(o=>mode==="w"?o.w===val:mode==="t"?String(o.band)===String(val):mode==="m"?o.term===val:true).forEach(o=>{
+      if(!o.place){ unk++; return; } const key=byWard||!o.place.town?o.place.ward:`${o.place.ward}・${o.place.town}`; (g[key]=g[key]||[]).push(o.wait); });
+    const rows=Object.entries(g).map(([k,ws])=>{ const v=ws.slice().sort((a,b)=>a-b), n=v.length, med=n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2;
+      return {k,n,med,avg:v.reduce((a,x)=>a+x,0)/n,few:n<min}; });
+    const by=(a,b)=>a.med-b.med||b.n-a.n;
+    return {ok:rows.filter(r=>!r.few).sort(by),few:rows.filter(r=>r.few).sort(by),unk};
+  }
+  function owRender(){
+    const el=$("owCard"); if(!el) return; if(!owPlaces) owLoadPlaces();
+    const list=owWaits(owXs), min=anC("owMin");
+    if(owMode!=="all"&&!owVal) owVal=owMode==="w"?AN_W[new Date().getDay()===0?6:new Date().getDay()-1]:owMode==="t"?String(OW_T[Math.floor(new Date().getHours()/3)]):"初";
+    const A=owAgg(list,owMode,owVal,owWard,min), shown=A.ok.concat(A.few), mxv=Math.max(1,...shown.map(r=>r.med));
+    const lo=A.ok.length?A.ok[0].med:0, hi=A.ok.length?A.ok[A.ok.length-1].med:1;
+    const col=v=>`color-mix(in srgb,var(--bad) ${hi>lo?Math.round((v-lo)/(hi-lo)*100):0}%,var(--ok))`;
+    const seg=(id,items,cur)=>`<div class="seg" id="${id}" role="tablist" style="margin-top:6px">${items.map(([v,t])=>`<button type="button" role="tab" data-v="${v}" aria-selected="${String(v)===String(cur)}">${t}</button>`).join("")}</div>`;
+    const row=(r,few)=>`<div class="hbar abar"${few?` style="opacity:.6"`:""}><span>${esc(r.k)}</span><span><span class="b" style="display:block;width:${Math.max(2,Math.round(r.med/mxv*100))}%;background:${few?"var(--muted)":col(r.med)}"></span></span><span class="t num">${Math.round(r.med)}分<small>${r.n}件・平均${Math.round(r.avg)}分${few?"・件数が少ない":""}</small></span></div>`;
+    el.innerHTML=`<h2>降ろしたあと、次のお客さんまでの空き時間</h2>
+      <div class="src">降車から次の乗車までの時間（分）から、間の休憩・回送の時間を引いたものです。右の大きい数字は真ん中の値（中央値）で、短い（緑）ほど次がすぐ乗る場所、長い（赤）ほど待つ場所です。営業分析の上の期間の、このスマホの自分の記録だけで出しています（勤務の最後の降車と、3時間以上空いたものは数えません）。</div>
+      ${seg("owModeSeg",[["all","全部"],["w","曜日"],["t","時間帯"],["m","月の時期"]],owMode)}
+      ${owMode==="w"?seg("owValSeg",AN_W.map(w=>[w,w]),owVal):owMode==="t"?seg("owValSeg",OW_T.map(h=>[h,`${h}〜${h+3}`]),owVal):owMode==="m"?seg("owValSeg",OW_M,owVal):""}
+      <label class="check" style="margin-top:6px"><input type="checkbox" id="owWardChk"${owWard?" checked":""}>区でまとめる（件数が少ないとき）</label>
+      <div class="src" style="margin-top:4px">${owMode==="w"?"曜日は出庫した日の曜日。":owMode==="t"?"降ろした時刻で分けています。":owMode==="m"?"出庫した日で分けています。":""}${A.ok.length+A.few.length?`${A.ok.length+A.few.length}か所・${shown.reduce((a,r)=>a+r.n,0)}件`:""}${A.unk?`（場所が分からない降車 ${A.unk}件は除きました）`:""}</div>
+      ${A.ok.length?A.ok.map(r=>row(r,false)).join(""):`<div class="geo">${shown.length?`${min}件以上の場所はまだありません`:"この条件の記録はまだありません"}</div>`}
+      ${A.few.length?`<h3 style="margin:12px 2px 4px;font-size:14px;color:var(--muted)">件数が少ない（${min}件より少ない。参考程度に）</h3>${A.few.map(r=>row(r,true)).join("")}`:""}`;
+    el.querySelectorAll("#owModeSeg button").forEach(b=>b.onclick=()=>{ owMode=b.dataset.v; owVal=""; owRender(); });
+    el.querySelectorAll("#owValSeg button").forEach(b=>b.onclick=()=>{ owVal=b.dataset.v; owRender(); });
+    $("owWardChk").onchange=()=>{ owWard=$("owWardChk").checked; owRender(); };
+  }
   // ===== 営業分析の追加（管理者だけ・試験。2026-11-04 指示書「営業分析・今どうする」の1段目） =====
   // 数字はすべて本人の実績（このスマホの売上の記録）から計算する。データが少ない条件は「データ不足」と出し、推測で埋めない
   // 曜日は出庫した曜日（隔日勤務の夜中も、出庫した日の曜日に入れる）。時給＝メーター料金の税抜÷営業時間（出庫〜入庫から休憩・回送を除く）
-  const AN_DEF={minShift:3,minHours:3,longAmt:10000,longX:1.5,payDay:25,payDays:3,renkyu:3,rainMm:0.5,ahead:3,nowWin:90,nowN:10,nowS:3,speed:18,rtWin:2,rtGap:15,rtRec:4,rtAmt:3000};   // 2026-11-08 見込みの条件を5回→10回・3勤務以上に（少ない回数で長距離1回に引っぱられたため）
+  const AN_DEF={minShift:3,minHours:3,longAmt:10000,longX:1.5,payDay:25,payDays:3,renkyu:3,rainMm:0.5,ahead:3,nowWin:90,nowN:10,nowS:3,speed:18,rtWin:2,rtGap:15,rtRec:4,rtAmt:3000,owMin:5};   // 2026-11-08 見込みの条件を5回→10回・3勤務以上に（少ない回数で長距離1回に引っぱられたため）
   const AN_LBL=[["minShift","データ不足とみなす勤務の数（これより少ないと出さない）","回"],["minHours","データ不足とみなす営業時間（マス目・時間帯ごと）","時間"],["longAmt","長距離とみなす金額","円"],["longX","「長距離が出やすい」と知らせる、ふだんとの倍率","倍"],
     ["payDay","給料日（土日祝なら前の平日）","日"],["payDays","給料日から何日間を「給料日のあと」にするか","日"],["renkyu","何連休以上の前の日を「連休前」にするか","連休"],["rainMm","雨とみなす1時間の雨量","mm"],["ahead","「この先」の時間","時間"],
     ["nowWin","「今どうする」で比べる時間の幅（今の時刻の前後）","分"],["nowN","「今どうする」で見込み時給を出すのに要る乗車の数","回"],["nowS","「今どうする」で見込み時給を出すのに要る勤務の数","回"],["speed","移動の速さ（道のりで見た平均）","km/h"],
-    ["rtWin","ルートを分けるのに見る、出庫からの時間（最初のお客さんを乗せたらそこまで）","時間"],["rtGap","通り道の記録がこれより長く途切れたら「不明」にする","分"],["rtRec","出庫から通り道を記録する時間（このスマホのGPS）","時間"],["rtAmt","ルート別の比較で、距離のあるお客さんとみなすメーターの金額（これ以上）","円"]];
+    ["rtWin","ルートを分けるのに見る、出庫からの時間（最初のお客さんを乗せたらそこまで）","時間"],["rtGap","通り道の記録がこれより長く途切れたら「不明」にする","分"],["rtRec","出庫から通り道を記録する時間（このスマホのGPS）","時間"],["rtAmt","ルート別の比較で、距離のあるお客さんとみなすメーターの金額（これ以上）","円"],
+    ["owMin","降ろしたあとの空き時間：これより件数が少ない場所は「件数が少ない」にする","件"]];
   let anCfg={}; try{ anCfg=JSON.parse(localStorage.getItem("tenko.anCfg")||"{}")||{}; }catch(e){}
   const anC=k=>anCfg[k]!=null&&anCfg[k]!==""&&isFinite(+anCfg[k])?+anCfg[k]:AN_DEF[k];
   const anAdd=(d,n)=>{ const x=new Date(d+"T12:00:00"); x.setDate(x.getDate()+n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
@@ -10615,7 +10675,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 保存したデータをスマホが勝手に消さないよう依頼する（対応していない機種では何もしない）
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   // 計算の自動試験の入口（tests	est_calc.py が使う）。このパソコンで試すとき（localhost）だけ出し、公開のページでは出さない（2026-11-10）
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,periodBonus,halfBonus,payParts,salesCfg,getDay,parseNippo:typeof parseNippo==="function"?parseNippo:null,importPrompt:typeof importPrompt==="function"?importPrompt:null,GS,ptCheck};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,periodBonus,halfBonus,payParts,salesCfg,getDay,owWaits,owAgg,owPlace,owLoadPlaces,parseNippo:typeof parseNippo==="function"?parseNippo:null,importPrompt:typeof importPrompt==="function"?importPrompt:null,GS,ptCheck};
   renderLinks();
   if(PROD) $("lResult").innerHTML=`<div class="geo">目的地を入れて「時間を調べる」を押すと、行きと帰り（高速・一般道）の時間と、業務後点呼の期限に間に合うかをここに出します。${cfg.pass?"":"<br>はじめに、下の「仲間用の合言葉」で合言葉を入れてください。"}</div>`;
   else showDemo();
