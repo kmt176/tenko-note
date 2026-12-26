@@ -344,6 +344,7 @@ a.flink:active{background:var(--sunk)}
 .mver{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.mver small{flex-basis:100%;color:var(--muted);font-size:12px}
 .mtile .mi{width:72px;height:72px;border-radius:19px;background:var(--thbg);color:var(--th);display:flex;align-items:center;justify-content:center}
 .mtile .mi .em{font-size:50px;line-height:1}
+.rtemp{text-shadow:-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff}   /* 空車の黒い■が暗い画面でも見えるように、白いふち */
 .embk{position:relative;display:inline-block}.embk i{position:absolute;right:-.16em;bottom:-.1em;font-size:.5em;line-height:1;font-style:normal}
 .mtile .mi .emtx{width:54px;height:54px;border-radius:12px;background:#3E9B4F;color:#fff;font-size:38px;font-weight:900;line-height:54px;text-align:center;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}   /* 文字のアイコン（優良乗り場の「優」。2026-10-26 ユーザー指定：日交の🚕と見分ける） */
 #setSlot>details,#setSlot>section{margin-top:12px}
@@ -2072,7 +2073,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-26 21:12</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-26 21:40</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -9339,9 +9340,14 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     // 記録の最初・最後の時刻と、入庫の時刻（記録が本当に入庫まで届いているか確かめる用）
     const evI=d.rides.find(x=>x.kind==="入庫"&&x.on!=null);
     const recRange=r.pts.length?`記録：${tm(r.pts[0][2])}〜${tm(r.pts[r.pts.length-1][2])}${evI?`・入庫：${tm(evI.on)}`:""}`:"";
-    const sparseWarn=gapMin>=60?`<div style="color:var(--warn);margin:4px 0">⚠ この日はタイムラインの記録にすき間が多く（最大${gapMin}分）、再生で経路が飛んで見える場合があります。スマホの位置情報サービスが一時的にオフだった可能性があり、アプリ側の不具合ではありません。</div>`:"";
+    // 注意を出すのは、記録が本当に抜けている60分以上のすき間だけ。Googleが「同じ場所にいた」（route.vis）と記録していて、その間に乗車もない（10分まで）なら、休憩などで止まっていただけ（2026-12-26 本人の写真で確認）
+    let lostMin=0; for(let i=1;i<r.pts.length;i++){ const a=r.pts[i-1][2], b=r.pts[i][2]; if(b-a<60) continue;
+      const lap=(x,y)=>Math.max(0,Math.min(y,b)-Math.max(x,a)), stay=(r.vis||[]).reduce((t,v)=>t+lap(v[2],v[3]),0), ran=rides.reduce((t,x)=>t+lap(x.on,x.off),0);
+      if(!(stay>=(b-a)*.9&&ran<=10)) lostMin=Math.max(lostMin,b-a); }
+    const hasNo=s.rows.some(x=>!isEv(x.kind)&&x.onPos);   // 地図に乗車の番号が出る日か
+    const sparseWarn=lostMin>=60?`<div style="color:var(--warn);margin:4px 0">⚠ この日はタイムラインの記録にすき間が多く（最大${lostMin}分）、再生で経路が飛んで見える場合があります。スマホの位置情報サービスが一時的にオフだった可能性があり、アプリ側の不具合ではありません。</div>`:"";
     $("rtInfo").innerHTML=sel?`<b>No.${sel._no}</b> ${tm(sel.on)}→${tm(sel.off)}　${esc(sel.onAddr||"")}${sel.offAddr?" → "+esc(sel.offAddr):""}<br>この区間 約${r1(segKm/1000)}km（記録 ${seg.length}点）${seg.length<2?"：この間の記録がほとんどありません":""}`:
-      `${sparseWarn}タイムラインの距離 約${r.km}km（位置は約1分ごとなので、実際より少し短く出ます）・記録 ${r.pts.length}点・一番大きい記録のすき間 ${gapMin}分（約${r1(gapKm)}km）<br>${recRange}。<span style="color:${ROUTE_PINK}">■</span>実車・<span style="color:${ROUTE_EMPTY}">■</span>空車で色分けしています。「再生」で三角が進行方向を向いて動きます。地図の番号を押すと乗車の内容が出ます。1つの乗車だけ見るときは、上の選択か、乗車の一覧の「ルート ›」を押します`;
+      `${sparseWarn}タイムラインの距離 約${r.km}km（位置は約1分ごとなので、実際より少し短く出ます）・記録 ${r.pts.length}点・一番大きい記録のすき間 ${gapMin}分（約${r1(gapKm)}km）<br>${recRange}。<span style="color:${ROUTE_PINK}">■</span>実車・<span class="rtemp" style="color:${ROUTE_EMPTY}">■</span>空車で色分けしています。「再生」で三角が進行方向を向いて動きます。${hasNo?"地図の番号を押すと乗車の内容が出ます。":""}1つの乗車だけ見るときは、上の選択か、乗車の一覧の「ルート ›」を押します`;
     const key=k+"|"+r.at+"|"+s.rows.length+"|"+s.total+"|"+rtSelId;
     if(key===rtKey&&rtMapObj) return; rtKey=key;
     loadLeaflet().then(()=>{
