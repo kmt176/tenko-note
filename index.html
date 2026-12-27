@@ -264,6 +264,16 @@ a.flink:active{background:var(--sunk)}
 .bigbtn{border:0;border-radius:14px;padding:18px 16px;font-size:26px;font-weight:700;background:var(--accent);color:var(--accent-ink);display:grid;gap:2px;text-align:center}
 .bigbtn small{font-size:15px;font-weight:400;opacity:.9}
 .bigbtn.off{background:var(--ok);color:#fff}
+/* 迎車ボタン（2026-12-28 本人指定。設定「迎車の時間を分ける」がオンのときだけ）。「連続配車」の段を半分に分けて並べ（左が連続配車・右が迎車）、段の数と高さは増やさない。コアタイム中は「連続配車」が下に浮くので、迎車だけになる */
+.geirow{display:flex;gap:8px;margin-right:58px}
+.geirow>.btn{flex:1 1 0;min-width:0;padding:10px 4px;font-size:17px;align-content:center}
+.geirow>.rzbtn,.geirow>.rzbtn.on{border-color:var(--line);color:var(--ink);background:var(--surface)}
+.geibtn{display:grid;gap:2px;text-align:center;font-weight:700;border:2px solid var(--accent);color:var(--accent);background:var(--surface)}
+.geirow>.geibtn{font-size:21px}
+@media (max-width:359px){ .geirow>.btn{padding:10px 2px} .geirow>.rzbtn{font-size:14.5px;white-space:nowrap} .geirow>.rzbtn small{font-size:12px} }
+.geibtn small{font-size:13.5px;font-weight:400;color:var(--muted)}
+.geibtn.on{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.geibtn.on small{color:var(--ink)}
 .evbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .evbtns .btn{padding:10px 0;font-size:15.5px;white-space:nowrap}
 .evbtns .btn.on{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
@@ -1838,6 +1848,7 @@ body.rtfull{overflow:hidden}
         <h3>画面に出す機能</h3>
         <div class="src">使わない機能のチェックを外すと、画面に出なくなります。記録や計算、データはそのまま残るので、あとでチェックを付ければ元に戻ります。このスマホだけの設定です。</div>
         <div id="offBox"></div>
+        <label class="check"><input type="checkbox" id="geiChk"><span class="chktext">迎車の時間を分ける<small>チェックを付けると、売上の「乗車」の下に「迎車」ボタンが出ます。配車が鳴ったら押すと、乗車を押すまでを迎車時間として、空車時間と分けて出します（初めはオフ）</small></span></label>
         <div id="menuOffBox"></div>
       <div class="field" style="margin-top:10px"><label for="patrolStart">取締りの場所を知らせる距離（そこから100mごとにもう一度）</label><select id="patrolStart"><option value="300" selected>300m手前から（300・200・100m）</option><option value="200">200m手前から（200・100m）</option><option value="100">100m手前だけ</option></select></div>
       <div class="field"><label for="patrolSpd">取締りの通知を止める速さ（高速道路の走行中に、下の一般道の取締りで鳴らないように）</label><select id="patrolSpd"><option value="40">時速40km以上</option><option value="50">時速50km以上</option><option value="60" selected>時速60km以上</option><option value="70">時速70km以上</option><option value="80">時速80km以上</option><option value="999">速さでは止めない</option></select></div>
@@ -2081,7 +2092,7 @@ body.rtfull{overflow:hidden}
 <div class="wrap" id="tabHelp" hidden>
   <div id="helpBack" class="menuback" hidden><button type="button" class="btn" id="helpBackBtn">← メニュー</button><b>📖 使い方</b></div>
   <section class="card help">
-    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-27 00:16</span><button class="btn" id="appReload">更新</button></div>
+    <div class="infohead"><h2>点呼ノートの使い方</h2><span class="verpill">版 2026-12-28 02:31</span><button class="btn" id="appReload">更新</button></div>
     <p><small>有志が作った非公式のツールです。会社のものではありません。無料で使えます。アプリストアからのインストールは不要です。右上の「版」は、このアプリの版の日時です。新しい版が出ているのに古いままのときは、「更新」ボタンを押してください（ホーム画面に保存している場合は、特にキャッシュが残りやすいです）。データが消えることはありません。</small></p>
     <p><small>アプリの時刻：<span class="num" id="appClock">--:--:--</span>（乗車・降車などのボタンは、この時刻で記録します。スマホの時計表示とずれていないか、ここで確かめられます）</small></p>
     <p>点呼の時刻から、拘束時間のルールを自動でチェックします。売上の記録・集計、みんなで共有する休憩場の地図、森ビルの専用乗り場の空き状況も見られます。<span class="member-only">朝のロングを受けてよいかも、渋滞予測込みで判定します。</span></p>
@@ -2150,6 +2161,7 @@ body.rtfull{overflow:hidden}
       <li>お客様が乗ったら「<b>乗車</b>」、降りたら「<b>降車</b>」を押します。<small>押した時刻・場所（〇〇町〇丁目まで）・天気（気温・降水量）を自動で記録します。初回だけ位置情報の許可が要ります。その場で押せず、あとで(社内処理のあとなど)まとめて押すときは、右の「<b>押し忘れ</b>」にチェックを付けて押してください。時刻・場所は記録せず、あとで「日報から取り込む」を使ったときに日報の内容に差し替わります</small></li>
       <li>降車を押すと入力画面が開くので、<b>金額</b>と<b>決済</b>を入れて保存します。<small>内容（連続配車／配車／手上げ／乗り場）・決済は前の乗車と同じものが最初から入っています（連続配車モード中は、決済はネット/QRが入ります）。連続配車＝手上げを取らず迎車だけを受けるモード、配車＝通常の営業中に迎車の依頼が来たとき。JPNタクシーでサンキューチケットの配車だったときは「サンキューチケット」にチェックを入れると、営業分析で分けて見られます。天気はふだん自動で、直したいときだけ「天気を直す」を開きます。リピートユーザー＝病院など定期的に利用される方の目印。社内決済＝アプリ手配料200円を含む決済で、配車・連続配車でネット/QR以外は自動でチェックが入ります（ネット/QRでも社内決済のときはチェック）。乗車・降車の時刻と押し忘れは「時刻・押し忘れを直す」を押すと開きます（休憩・回送など時刻を入れる内容と、押し忘れの印があるときは最初から開いています）。押し忘れにチェックすると、その時刻・場所はスマホの記録を使わず、「日報から取り込む」で日報の内容に差し替えます</small></li>
       <li>勤務の始めは、大きなボタンが「<b>会社を出た時間</b>」になっています。会社を出るときに押すと出庫を記録し、ボタンが「乗車」に変わります。休憩・回送・入庫は、その下の小さなボタンで記録します（休憩・回送はもう一度押すと終了）。</li>
+      <li>配車が鳴ってからお客様を迎えに行く時間を、空車時間と分けて見たいときは、メニューの設定の「<b>迎車の時間を分ける</b>」にチェックを付けます（初めはオフ）。<small>「乗車」の下に「<b>迎車</b>」ボタンが「連続配車」と並んで出るので、配車が鳴ったら押します。手上げ・乗り場のときは押しません。お客様を乗せている間（降車を押すまで）は、ボタンは出ません。乗車を押すまでが迎車時間になり、乗車の内容は「配車」（連続配車中は「連続配車」）になります。上のまとめに迎車時間・回数・1回の平均が出ます。キャンセルのあとに次の配車が鳴ったら、もう一度押すと、その時刻からに変わります。キャンセルのあとに手上げ・乗り場で乗せたときは、内容を「手上げ」「乗り場」に直すと、その分は空車時間に戻ります。迎車中に「回送」「休憩」「入庫」を始めると、それまでの分は空車時間のままになります。ボタンを使う前の記録は、今までどおり空車時間に入ります</small></li>
       <li>連続配車モードに入るときは「<b>連続配車 開始</b>」、やめるときは「<b>連続配車 終了</b>」を押します。<small>開始は押した時刻の1分後で記録します（会社のシステムとのずれ対策で、1回ごとに1分少なく数えます）。連続配車中に「回送」「休憩」を始めると、連続配車はその1分前に自動で終了します。モード中に乗車を押すと内容が「連続配車」になります。<b>コアタイム（朝6〜10時・夕方16〜20時）の間は、どの画面を見ていても、下のボタンの列のすぐ上に連続配車のボタンが出ます</b>（必須がまだ未達なら薄いピンク、達成していれば薄い青）。売上の上の「<b>連続配車</b>」の画面で、今週（月曜0:00〜日曜24:00）の実績と、計画を含む見込みが目標（出庫〜入庫の○%など。週ごとに「変える」で設定）に届くか、乗務ごとの必須・コアタイム（朝6〜10時90分 または 夕方16〜20時2時間、どちらか）を確かめられます。計画は15分のマスを押して作ります（基本の型と、乗務ごとの計画）。過去分は「日報から取り込む」に「出庫日:」と「連続配車: 13:12-17:37, 17:54-20:30」の形で貼り付けると入ります</small></li>
       <li>勤務が終わったら「<b>納金明細書</b>」（紙と同じ並び）に<b>売上額①</b>（日報の総営収）とETCなどを入れると、<b>納金額</b>（①−④＋⑤−⑥＋⑦アプリ手配料金−⑧B空転）が出ます。日計表の現収・未収も入れて、メーター照合がOKなら「照合済みにする」で鍵をかけます。<small>アプリ手配料金とETC合計は、空欄なら乗車の記録から計算します。乗車の金額は現収＋未収（ETC・アプリ手配料を含む）。ネット/QR（A）でも社内決済だったときは、乗車の「社内決済」にチェックを入れます</small></li>
     </ol>
@@ -3131,7 +3143,10 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   fillCarSel(); $("carSel").addEventListener("change",()=>setCar($("carSel").value));
   // 画面に出す機能（個人のオン・オフ）。車種で使わない機能は、ここにも出さない
   const OFF_ITEMS=[["rz","連続配車（ボタン・コアタイムのボタン・連続配車の画面）",()=>carOf(carType).rz],["rzweek","連続配車の週の目標（出庫〜入庫の60%など。月によって使わないときは外す）",()=>carOf(carType).rz],["thanks","サンキューチケットのチェック",()=>carOf(carType).thanks],["inhouse","社内決済のチェック（アプリ手配料は今まで通り自動で数えます）",()=>carOf(carType).appFee>0],["hw","走行距離（高速道路の距離控除）",()=>true],["route","走行ルート（Googleマップのタイムライン）",()=>true],["taxi","専用乗り場の不足のお知らせ（画面上の帯）",()=>hasCo()],["trainban","電車が止まったときのお知らせ（画面上の薄いピンクの帯）",()=>hasCo()],["trainsound","電車のお知らせの音（iPhoneはマナーモードのときは鳴りません）",()=>hasCo()],["wake","アプリを開いている間は画面を消さない（電池を少し多く使います）",()=>true],["patrol","取締りの場所に近づいたら、音（ピーポーン）と黄色の帯で知らせる（アプリを開いている間だけ。位置を見続けるので電池を多めに使います）",()=>hasCo()],["stand","日交乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>hasCo()],["yuryo","優良乗り場に近づいたら、音（ピロリン）と緑の帯で知らせる（アプリを開いている間だけ）",()=>hasCo()],["rest2","駐車禁止ポイント（クレーム発生）に近づいたら・エリアに入ったら、音（ビー・ビー・ビー）とオレンジの帯で知らせる",()=>hasCo()],["buttons","乗車・降車などのボタン（日報の取り込みだけで記録する人向け。「会社を出た時間」のボタンは残ります。仕様上おすすめしません：乗車の位置、連続配車の時間などが記録されなくなります）",()=>true],["sv","接遇チェック",()=>true],["restbar","休憩までの時間のバー",()=>true],["kyban","休憩の合計が足りないときの赤い帯と音（隔日勤務・帰庫の目安の2時間前から）",()=>true]];
-  function renderOffBox(){ const el=$("offBox"); if(!el) return;
+  // 迎車の時間を分ける（2026-12-28 本人指定）：初めはオフ。オンのときだけ、迎車ボタンと迎車時間を出す
+  function geiOn(){ try{ return localStorage.getItem("tenko.gei")==="1"; }catch(e){ return false; } }
+  $("geiChk").onchange=()=>{ try{ localStorage.setItem("tenko.gei",$("geiChk").checked?"1":""); }catch(e){} render(); if(!$("tabSales").hidden) setView(sView); };
+  function renderOffBox(){ const el=$("offBox"); if(!el) return; $("geiChk").checked=geiOn();
     el.innerHTML=OFF_ITEMS.filter(([,,ok])=>ok()).map(([k,label])=>{ const lk=k==="rzweek"&&adminLock.rzweek; return `<label class="check"><input type="checkbox" data-off="${k}" ${offCfg[k]?"":"checked"}${lk?" disabled":""}>${escC(label)}${lk?`<br><small style="color:var(--warn)">管理者が全員「使わない」にしています</small>`:""}</label>`; }).join("");
     el.querySelectorAll("[data-off]").forEach(b=>b.onchange=()=>{ if(b.checked) delete offCfg[b.dataset.off]; else offCfg[b.dataset.off]=true;
       try{ const sv=Object.assign({},offCfg); if(adminLock.rzweek){ let st={}; try{ st=JSON.parse(localStorage.getItem("tenko.off")||"{}")||{}; }catch(e){} if(st.rzweek) sv.rzweek=true; else delete sv.rzweek; } localStorage.setItem("tenko.off",JSON.stringify(sv)); }catch(e){}
@@ -6710,7 +6725,8 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
   }
 
   // 空車時間：出庫〜入庫（入庫前の勤務中は今まで）から、実車・休憩・回送の時間を引く（重なりは1回だけ数える）
-  function emptyMin(d,act){
+  // add：空車から外したい時間 [から,まで]（まで が null なら今まで）。迎車の時間を分けるときだけ渡す
+  function emptyMin(d,act,add){
     const ev=k=>d.rides.find(r=>r.kind===k&&r.on!=null);
     const timed=d.rides.filter(r=>r.on!=null), st=ev("出庫"), en=ev("入庫");
     if(!timed.length) return null;
@@ -6719,11 +6735,20 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     if(!(to>from)) return null;
     // 終わっていない乗車（お客様が乗っている最中）も、今までの分は実車として空車から外す（終わるまで空車に数えてしまうと、乗車中なのに実車率が下がって見えるため）
     const iv=d.rides.filter(r=>r.on!=null&&(r.off!=null?r.off>r.on:act&&to>r.on)&&!["出庫","入庫",RZ].includes(r.kind))
-      .map(r=>[Math.max(r.on,from),Math.min(r.off!=null?r.off:to,to)]).filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]);
+      .map(r=>[r.on,r.off]).concat(add||[]).map(([a,b])=>[Math.max(a,from),Math.min(b!=null?b:to,to)]).filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]);
     let busy=0, cs=null, ce=null;
     iv.forEach(([a,b])=>{ if(ce==null||a>ce){ if(ce!=null) busy+=ce-cs; cs=a; ce=b; } else ce=Math.max(ce,b); });
     if(ce!=null) busy+=ce-cs;
     return to-from-busy;
+  }
+  // 迎車（2026-12-28 本人指定）：迎車ボタンの時刻は、乗車を押すまで d.gei、乗車を押したらその乗車の r.gei に持つ。迎車時間＝空車時間のうち、r.gei〜乗車 の分。
+  // 空車（迎車を除く）＋迎車 は、必ず今までの空車時間（emptyMin）と同じ。実車・休憩・回送と重なった分は迎車に数えない。
+  // 使うのは連続配車と突発の配車だけ（本人）。内容が手上げ・乗り場の乗車は、迎車を押していても（キャンセルのあとの手上げなど）空車のまま
+  function geiOf(d,act){
+    const e=emptyMin(d,act), rs=d.rides.filter(r=>r.gei!=null&&r.on!=null&&r.kind!=="手上げ"&&r.kind!=="乗り場"), iv=rs.map(r=>[r.gei,r.on]), now=act&&d.gei!=null;
+    if(e==null||!(rs.length||now)) return {empty:e,min:0,n:0,avg:null,now:false};
+    const cut=x=>e-emptyMin(d,act,x), rest=cut(now?iv.concat([[d.gei,null]]):iv);
+    return {empty:e-rest,min:rest,n:rs.length,avg:rs.length?cut(iv)/rs.length:null,now};
   }
 
   // 休憩までの時間（2026-11-22 本人指定）：出庫か、最後の10分以上の休憩が終わった時刻から数える。4時間以内（3:59まで）に次の10分以上の休憩が要る。
@@ -8525,7 +8550,8 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
         ${simple?`<div><span class="h">営業時間</span><span class="v num">${hm(hrs)}</span></div>`:
         `<div><span class="h">配車／手上げ${s.noriba?"／乗り場":""}</span><span class="v num">${s.haisha}／${s.nagashi}${s.noriba?"／"+s.noriba:""}${s.renzoku?`<small style="display:block;font-size:13px;color:var(--muted)">うち連続配車 ${s.renzoku}</small>`:""}${s.thanks?`<small style="display:block;font-size:13px;color:var(--muted)">うちサンキュー ${s.thanks}</small>`:""}</span></div>
          <div><span class="h">実車時間</span><span class="v num">${hm(s.eig)}</span></div>
-         <div><span class="h">空車時間</span><span class="v num">${(e=>e==null?"—":hm(e))(emptyMin(d,act))}</span></div>
+         ${geiOn()?(g=>`<div><span class="h">空車時間</span><span class="v num">${g.empty==null?"—":hm(g.empty)}</span></div>
+         <div id="geiSum"><span class="h">迎車時間</span><span class="v num">${g.n||g.now?hm(g.min):"—"}<small style="display:block;font-size:13px;color:var(--muted)">${g.n?`${g.n}回<br>平均 ${Math.round(g.avg*10)/10}分`:g.now?"0回":"記録なし"}</small></span></div>`)(geiOf(d,act)):`<div><span class="h">空車時間</span><span class="v num">${(e=>e==null?"—":hm(e))(emptyMin(d,act))}</span></div>`}
          <div><span class="h">回送時間</span><span class="v num">${hm(evMin(d,"回送",act))}</span></div>
          <div><span class="h">休憩時間</span><span class="v num">${hm(evMin(d,"休憩",act))}</span></div>`}
         <div><span class="h">税抜営収</span><span class="v num">${Y(shiftSales(k).amt*salesCfg().tax)}</span></div>
@@ -8563,13 +8589,15 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
               :`<button class="bigbtn" id="bOn">乗車<small>押した時刻・場所・天気を記録します</small></button>`}
         <label class="check"><input type="checkbox" id="bUnsure"><span class="vtext">押し忘れ</span></label>
         </div>
-        ${car().rz&&(hasOut||evOpen(RZ))?`<button class="btn rzbtn${evOpen(RZ)?" on":""}" id="bRz">${evOpen(RZ)?`連続配車 終了<small>${tm(evOpen(RZ).on)} から ${hm(n-evOpen(RZ).on)}</small>`:"連続配車 開始<small>手上げを取らず迎車だけを受ける時間を記録します</small>"}</button>`:""}
+        ${geiOn()&&hasOut&&!open?`<div class="geirow">${car().rz&&(hasOut||evOpen(RZ))?`<button class="btn rzbtn${evOpen(RZ)?" on":""}" id="bRz">${evOpen(RZ)?`連続配車 終了<small>${tm(evOpen(RZ).on)} から ${hm(n-evOpen(RZ).on)}</small>`:"連続配車 開始<small>迎車だけを受ける</small>"}</button>`:""}
+        <button class="btn geibtn${d.gei!=null?" on":""}" id="bGei">${d.gei!=null?`迎車中<small>${tm(d.gei)} から ${hm(n-d.gei)}</small>`:"迎車<small>鳴ったら押す</small>"}</button></div>`
+        :car().rz&&(hasOut||evOpen(RZ))?`<button class="btn rzbtn${evOpen(RZ)?" on":""}" id="bRz">${evOpen(RZ)?`連続配車 終了<small>${tm(evOpen(RZ).on)} から ${hm(n-evOpen(RZ).on)}</small>`:"連続配車 開始<small>手上げを取らず迎車だけを受ける時間を記録します</small>"}</button>`:""}
         <div class="evbtns">
           <button class="btn${evOpen("回送")?" on":""}" data-ev="回送">${evOpen("回送")?"回送終了":"回送"}</button>
           <button class="btn${evOpen("休憩")?" on":""}" data-ev="休憩">${evOpen("休憩")?"休憩終了":"休憩"}</button>
           <button class="btn" data-ev="入庫">入庫</button>
         </div></div>`;
-      if($("bOut")) $("bOut").onclick=()=>evPress("出庫"); if($("bOn")) $("bOn").onclick=rideOn; if($("bOff")) $("bOff").onclick=rideOff; if($("bRz")) $("bRz").onclick=()=>evPress(RZ);
+      if($("bOut")) $("bOut").onclick=()=>evPress("出庫"); if($("bOn")) $("bOn").onclick=rideOn; if($("bOff")) $("bOff").onclick=rideOff; if($("bRz")) $("bRz").onclick=()=>evPress(RZ); if($("bGei")) $("bGei").onclick=geiPress;
       renderRzFloat();   // ピンクのボタンを出しているときは、ここの「連続配車 開始」を隠す（2つ出ないように）
       document.querySelectorAll("#sNow [data-ev]").forEach(b=>b.onclick=()=>evPress(b.dataset.ev));
     } else $("sNow").innerHTML=act||simple||k===activeDay()||!activeDay()?"":`<button class="btn" id="bToday">${shiftNow()?"今の勤務":"直前の勤務"}（${md(activeDay())}出庫）に戻る</button>`;
@@ -8754,6 +8782,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     const unsure=!!($("bUnsure")&&$("bUnsure").checked);
     const r={id:newId(),kind:kindNow(d,nowMin(k)),on:nowMin(k),off:null,pay:payNow(d,nowMin(k))};
     if(unsure) r.onUnsure=true;
+    if(d.gei!=null){ if(geiOn()){ r.gei=d.gei; const g=rzOnAt(d,r.on)?"連続配車":"配車"; if(car().kinds.includes(g)) r.kind=g; } delete d.gei; }   // 迎車ボタンの時刻を、この乗車に付ける。内容は、連続配車がオンなら「連続配車」、オフなら「配車」（前の乗車が何でも。本人指定）
     d.rides.push(r); saveSales();
     if(unsure){ $("sStatus").textContent="乗車を記録しました（押し忘れ：時刻・位置は日報の取り込みで入れ直します）"; renderSales(); return; }
     $("sStatus").textContent="乗車を記録しました。位置と天気を調べています…"; renderSales();
@@ -8766,6 +8795,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
     if(!unsure) capture(k,r.id,"off");
     openRide(r.id,true);   // 金額と決済をすぐ入れる
   }
+  function geiPress(){ const k=sDay, d=ensureDay(k); if(!guard(d)) return; d.gei=nowMin(k); saveSales(); renderSales(); }
   function evPress(kind){
     const k=sDay, d=ensureDay(k); if(!guard(d)) return;
     const open=d.rides.find(r=>r.kind===kind&&r.on!=null&&r.off==null), now=nowMin(k);
@@ -8777,6 +8807,7 @@ const hmj=m=>{ const s=m<0?"-":""; m=Math.abs(Math.round(m)); const h=Math.floor
       const rzOpen=d.rides.find(r=>r.kind===RZ&&r.on!=null&&r.off==null);
       if(rzOpen) rzOpen.off=Math.max(rzOpen.on,now-1);
     }
+    if(!open&&["回送","休憩","入庫"].includes(kind)) delete d.gei;   // 迎えに行くのをやめたとみなす（その分は空車のまま）
     if(kind===RZ) syncRz(d);
     if(kind==="出庫"&&!open&&typeof ksDepart==="function") setTimeout(()=>ksDepart(false),800);   // 大規模な交通規制があれば一度だけ知らせる
     saveSales(); renderSales(); renderRzFloat();
@@ -9605,6 +9636,8 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     leftNew.forEach((nr,i)=>{ const o=leftUnsure[i]; if(o){ used.add(o.id); pairs.push({old:o,new:nr}); } else added.push(nr); });
     return {pairs,added,leftover:pool.filter(o=>!used.has(o.id))};
   }
+  // 迎車ボタンの時刻は日報にないので、前の記録と同じ乗車に付け直す（迎車の記録がない日は何もしない）
+  function geiKeep(ex,rides){ if(ex.rides.some(r=>r.gei!=null)) matchRides(ex.rides,rides).pairs.forEach(({old:o,new:n})=>{ if(o.gei!=null) n.gei=o.gei; }); }
   // 取り込みの変更点を、その勤務の履歴に残す（最新20回まで）
   function pushHist(d,mode,lines){
     if(!lines.length) return;
@@ -9680,7 +9713,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   };
   $("iGo").onclick=()=>{
     if(multi){
-      multi.forEach(p=>{ if(p.rzOnly){ applyRz(p); return; } if(p.kotekiOnly){ applyKoteki(p); return; } applyTenko(p); const ox=sales.days[p.date]; sales.days[p.date]={mode:"detail",rides:p.rides,simple:{},check:p.check,locked:false,importedAt:new Date().toISOString(),hw:{items:[]}};
+      multi.forEach(p=>{ if(p.rzOnly){ applyRz(p); return; } if(p.kotekiOnly){ applyKoteki(p); return; } applyTenko(p); const ox=sales.days[p.date]; if(ox) geiKeep(ox,p.rides); sales.days[p.date]={mode:"detail",rides:p.rides,simple:{},check:p.check,locked:false,importedAt:new Date().toISOString(),hw:{items:[]}};
         if(ox) ["route","trk","rtSel"].forEach(f=>{ if(ox[f]) sales.days[p.date][f]=ox[f]; });   // 走行ルート・出庫からの通り道・手で選んだルートは日報にないので残す（2026-11-15）
         pushHist(sales.days[p.date],"replace",[`日報から新規に取り込みました（${p.rides.filter(r=>!isEv(r.kind)).length}件）`]); syncRz(sales.days[p.date]); });
       const n=multi.length, lastD=multi[multi.length-1].date; multi=null;
@@ -9696,6 +9729,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     const modeEl=document.querySelector('input[name="iMode"]:checked'), mode=hasOld&&modeEl?modeEl.value:"replace";
     if(hasOld){ if(!guard(ex)) return; }
     let note="", histLines=[];
+    if(ex) geiKeep(ex,parsed.rides);
     if(hasOld&&mode==="merge"){
       // 突き合わせ：日報の乗車ごとに、乗車時刻が前後10分以内でいちばん近い、まだ使っていない記録を探す
       const mr=matchRides(ex.rides,parsed.rides);
@@ -9737,6 +9771,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
     if(oldRoute) sales.days[parsed.date].route=oldRoute;
     if(ex&&ex.trk) sales.days[parsed.date].trk=ex.trk; if(ex&&ex.rtSel) sales.days[parsed.date].rtSel=ex.rtSel;   // 出庫からの通り道・手で選んだルート（2026-11-15）も残す
     if(oldGas) sales.days[parsed.date].gas=oldGas;
+    if(ex&&ex.gei!=null) sales.days[parsed.date].gei=ex.gei;
     pushHist(sales.days[parsed.date],mode,histLines);
     syncRz(sales.days[parsed.date]);
     saveSales(); filled=false; sDay=parsed.date; queueFlash(parsed.date); closeImport(); $("iText").value=""; renderSales();
@@ -10735,7 +10770,7 @@ ETC自己負担: 数字（高速道路利用明細が添付されているとき
   // 保存したデータをスマホが勝手に消さないよう依頼する（対応していない機種では何もしない）
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   // 計算の自動試験の入口（tests	est_calc.py が使う）。このパソコンで試すとき（localhost）だけ出し、公開のページでは出さない（2026-11-10）
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,periodBonus,halfBonus,payParts,salesCfg,getDay,owWaits,owAgg,owPlace,owLoadPlaces,parseNippo:typeof parseNippo==="function"?parseNippo:null,importPrompt:typeof importPrompt==="function"?importPrompt:null,GS,ptCheck};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__T={emptyMin,geiOf,kyState,kyCheck,salesWrite,loadSales,floorToMinute,nowMin,cumOf,cumDayHtml,cumMonthHtml,yuAvg,yuAmtOf,yuTerm,yuFreeze,calc,limitOf,monthCap,periodOf,PERIODS,dayCalc,settle,shiftSales,workOf,periodNet,periodBonus,halfBonus,payParts,salesCfg,getDay,owWaits,owAgg,owPlace,owLoadPlaces,parseNippo:typeof parseNippo==="function"?parseNippo:null,importPrompt:typeof importPrompt==="function"?importPrompt:null,GS,ptCheck};
   renderLinks();
   if(PROD) $("lResult").innerHTML=`<div class="geo">目的地を入れて「時間を調べる」を押すと、行きと帰り（高速・一般道）の時間と、業務後点呼の期限に間に合うかをここに出します。${cfg.pass?"":"<br>はじめに、下の「仲間用の合言葉」で合言葉を入れてください。"}</div>`;
   else showDemo();
